@@ -32,7 +32,7 @@ class TheManifestAdmitsOnlyTheMeasuredReleasesTest extends TestCase
     /**
      * @return array<string, string>
      */
-    private static function requires(): array
+    private static function composerRequire(): array
     {
         $json = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/composer.json'), true);
         self::assertIsArray($json);
@@ -43,7 +43,7 @@ class TheManifestAdmitsOnlyTheMeasuredReleasesTest extends TestCase
 
     public function testThePhpConstraintAdmitsEveryMeasuredLineAndNoOther(): void
     {
-        $constraint = (string) (self::requires()['php'] ?? '');
+        $constraint = (string) (self::composerRequire()['php'] ?? '');
         foreach (self::PHP_MEASURED as $php) {
             self::assertTrue(Semver::satisfies($php, $constraint), "php \"{$constraint}\" refuses {$php}");
         }
@@ -54,7 +54,7 @@ class TheManifestAdmitsOnlyTheMeasuredReleasesTest extends TestCase
 
     public function testTheFrameworkConstraintAdmitsTheMeasuredReleasesAndRefusesTheOthers(): void
     {
-        $constraint = (string) (self::requires()['magento/framework'] ?? '');
+        $constraint = (string) (self::composerRequire()['magento/framework'] ?? '');
         foreach (self::FRAMEWORK_MEASURED as $v) {
             self::assertTrue(Semver::satisfies($v, $constraint), "magento/framework \"{$constraint}\" refuses {$v}");
         }

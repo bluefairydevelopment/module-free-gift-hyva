@@ -11,6 +11,9 @@
 - **Every shipped screenshot is listed with its SHA-256 in `docs/images/REVIEWED.md`.**
 
 ### Tests
+- **The supported PHP and Magento versions are checked against the ones tested.** A test reads the
+  package's `composer.json` and fails if its PHP or `magento/framework` constraint admits a version
+  that was not tested, or leaves out one that was. Nothing in the installed module changes.
 - **A release can no longer be tagged without a passing test-server run.** The repository's
   pre-push hook now refuses a version tag unless a recorded test-server verdict names the exact tree
   being tagged and shows Magento Open Source and Adobe Commerce both passing. Branch pushes must
