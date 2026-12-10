@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Tests
+- **The Tailwind `@source` test now checks every template, at any depth.** Its template floor
+  rises from 3 to the 4 templates the package ships (cart x2, product, widget), so losing one is a
+  failure rather than a smaller pass. It also checks that its one-level search finds every
+  `.phtml` the package ships, so a template added in a subdirectory cannot sit outside the check.
+  Its comment-stripping control now covers both comment openers (`/*` and `/**`) and a `@source`
+  line commented out with a plain `/* */`. Nothing in the installed module changes.
 - **This package had no way to run its own tests.** In the monorepo the phpunit, phpcs and phpstan
   configurations and the test bootstrap all lived at the repository root and covered every package.
   Extracting this one took its eight test files and left all four behind, so `phpunit -c
