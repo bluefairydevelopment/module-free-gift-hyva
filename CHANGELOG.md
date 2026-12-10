@@ -14,7 +14,9 @@
 - **A release can no longer be tagged without a passing test-server run.** The repository's
   pre-push hook now refuses a version tag unless a recorded test-server verdict names the exact tree
   being tagged and shows Magento Open Source and Adobe Commerce both passing. Branch pushes must
-  still carry a changelog entry. The hook and its tests are development files only; nothing in the
+  still carry a changelog entry. The hook's own tests cover a tag push with and without a valid
+  verdict and a branch push with and without a changelog entry. The hook and its tests are
+  development files only; nothing in the
   installed module changes, and none of them is in the package a merchant receives.
 - **The Tailwind `@source` test now checks every template, at any depth.** Its template floor
   rises from 3 to the 4 templates the package ships (cart x2, product, widget), so losing one is a

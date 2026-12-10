@@ -29,7 +29,9 @@ OTHER_TREE="$(git -C "$ROOT" rev-parse 'HEAD~1^{tree}')"
 pass=0; fail=0
 
 check() {  # check <label> <want-rc> <want-substring> <got-rc> <output>
-    if [ "$4" = "$2" ] && printf '%s' "$5" | grep -qF "$3"; then
+    # An empty <want-substring> means "any output, including none": grep reads no line from an
+    # empty output and would fail the case for a hook that rightly said nothing.
+    if [ "$4" = "$2" ] && { [ -z "$3" ] || printf '%s' "$5" | grep -qF "$3"; }; then
         printf '  ok    %s\n' "$1"; pass=$((pass+1))
     else
         printf '  FAIL  %s\n        wanted exit %s containing %s\n        got exit %s: %s\n' \
