@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+- **PHP 8.3 is supported.** The package now declares `~8.3.0 || ~8.4.0 || ~8.5.0`, in step with
+  `BlueFairy_FreeGift`. Nothing in the templates or the observer needed PHP 8.4. Which PHP a store
+  can use is set by Magento: 8.3 and 8.4 on 2.4.8 and 2.4.9, and 8.5 on 2.4.9 only.
+
+### Documentation
+- **Every shipped screenshot is listed with its SHA-256 in `docs/images/REVIEWED.md`.**
+
 ### Tests
 - **The Tailwind `@source` test now checks every template, at any depth.** Its template floor
   rises from 3 to the 4 templates the package ships (cart x2, product, widget), so losing one is a

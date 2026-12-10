@@ -17,7 +17,7 @@ Hyvä **Theme** companion for BlueFairy_FreeGift (a storefront built on `Hyva_Th
 | BlueFairy_FreeGift (core module) | Required, version 1.2 or later (`bluefairy/module-free-gift ^1.2`): the countdown's store-time-zone end of day, its cache tag, the Countdown End Date precedence and the `GiftLabel` badge block this page describes are in the base from 1.2.0 |
 | Hyva_Theme | Required (`hyva-themes/magento2-theme-module ^1.3.11`, as `composer.json` declares). The templates work under Hyvä's strict Content Security Policy (the `Hyva/default-csp` theme) and on the plain `Hyva/default` theme |
 | Magento 2 | 2.4.8 or 2.4.9 (`magento/framework ~103.0.8`) |
-| PHP | 8.4 or 8.5 (not 8.3) |
+| PHP | 8.3, 8.4 or 8.5 (PHP 8.5 on Magento 2.4.9 only) |
 | Alpine.js | Included with Hyva_Theme |
 | Tailwind CSS | Included with Hyva_Theme |
 
