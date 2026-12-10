@@ -74,6 +74,28 @@ class TailwindScansThisPackagesTemplatesTest extends TestCase
         return (string) preg_replace('!/\*\*?(?=\s)[\s\S]*?\*/!', '', $css);
     }
 
+    /**
+     * Every .phtml under view/frontend/templates, at ANY depth - the
+     * denominator the one-level search space below is held to.
+     */
+    private static function everyShippedTemplateCount(): int
+    {
+        $count = 0;
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(
+                self::packageRoot() . '/view/frontend/templates',
+                \FilesystemIterator::SKIP_DOTS
+            )
+        );
+        foreach ($files as $file) {
+            if ($file->isFile() && $file->getExtension() === 'phtml') {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
     public function testTheRegistrationFileDeclaresAtLeastOneSourceDirective(): void
     {
         $directives = self::directives(self::moduleCss());
@@ -96,13 +118,26 @@ class TailwindScansThisPackagesTemplatesTest extends TestCase
 
         $templates = glob(self::packageRoot() . '/view/frontend/templates/*/*.phtml') ?: [];
         // A floor, not an exact count: the point is that an empty search space
-        // cannot pass. Five templates ship in this package (order/, packagist/,
-        // account/ x3); the floor sits below, and if the count ever drops to
-        // zero the glob below would be trivially satisfied.
+        // cannot pass. Four templates ship in this package (cart/ x2, product/,
+        // widget/ - measured 2026-12-10); the floor is that count, so
+        // losing one from the search space is red, not a smaller pass.
         self::assertGreaterThanOrEqual(
-            3,
+            4,
             count($templates),
             'fewer templates found than this package ships - the search space is wrong'
+        );
+
+        // That search space is one directory deep, because PHP's glob()
+        // reads `**` as `*`; Tailwind's `**` reaches any depth. A template shipped
+        // deeper would be scanned by Tailwind and never examined here, so "every
+        // template is covered" would be a claim about a subset. If this goes red,
+        // widen the search - do not loosen the assertion.
+        self::assertSame(
+            self::everyShippedTemplateCount(),
+            count($templates),
+            'a .phtml ships outside the one-level search space this test examines, so the '
+            . 'coverage loop below no longer reaches every template - widen the search '
+            . '(PHP glob() has no globstar)'
         );
 
         $base = self::packageRoot() . '/view/frontend/tailwind/';
@@ -164,6 +199,25 @@ class TailwindScansThisPackagesTemplatesTest extends TestCase
      */
     public function testACommentedOutSourceDoesNotCountAsADeclaration(): void
     {
+        // The stripper claims two openers, `/*` and `/**`. The original
+        // test's specimen was `/**`; this port's is `/*`. Prove both.
+        self::assertDoesNotMatchRegularExpression(
+            '/@source\b/',
+            self::directives("/**\n * See the @source directive.\n */\n"),
+            'the comment stripper leaves @source mentions inside a /** comment'
+        );
+
+        // And the shape that costs a real directive, not prose: one `@source` line
+        // wrapped in a plain `/* */`. A `/**`-only stripper leaves it in place, and
+        // with a one-level glob the coverage test then passes too - measured on
+        // module-jira-hyva's original test, 5 of 5 green with its only directive
+        // commented out this way.
+        self::assertDoesNotMatchRegularExpression(
+            '/@source\b/',
+            self::directives('/* @source "../templates/*/*.phtml"; */' . "\n"),
+            'a @source line commented out with /* */ still counts as a declaration'
+        );
+
         $specimen = "/*\n * See the @source directive.\n */\n";
         self::assertDoesNotMatchRegularExpression(
             '/@source\b/',

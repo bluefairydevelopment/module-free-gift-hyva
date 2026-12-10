@@ -1,8 +1,37 @@
 # Changelog — BlueFairy_FreeGiftHyva
 
-## Unreleased
+## 1.3.1 — 2026-12-10
+
+### Changed
+- **PHP 8.3 is supported.** The package now declares `~8.3.0 || ~8.4.0 || ~8.5.0`, in step with
+  `BlueFairy_FreeGift`. Nothing in the templates or the observer needed PHP 8.4. Which PHP a store
+  can use is set by Magento: 8.3 and 8.4 on 2.4.8 and 2.4.9, and 8.5 on 2.4.9 only.
+
+### Documentation
+- **Every shipped screenshot is listed with its SHA-256 in `docs/images/REVIEWED.md`.**
 
 ### Tests
+- **The supported PHP and Magento versions are checked against the ones tested.** A test reads the
+  package's `composer.json` and fails if its PHP or `magento/framework` constraint admits a version
+  that was not tested, or leaves out one that was. Nothing in the installed module changes.
+- **A release can no longer be tagged without a passing test-server run.** The repository's
+  pre-push hook now refuses a version tag unless a recorded test-server verdict names the exact tree
+  being tagged and shows Magento Open Source and Adobe Commerce both passing. Branch pushes must
+  still carry a changelog entry. The hook's own tests cover a tag push with and without a valid
+  verdict and a branch push with and without a changelog entry. A tag pushed under another name
+  (for example `HEAD:refs/tags/v1.3.1`) is checked like any other tag. Any failing line in the
+  recorded result refuses the tag, even beside a passing line for the same installs. A passing line may carry the test server's
+  count of allowed skips; the package tests check that the hook still requires both results. A documentation-only release is accepted after the hook
+  confirms for itself that only documentation changed. A new branch made only of commits already
+  on the server needs no changelog entry. The hook and its tests are
+  development files only; nothing in the
+  installed module changes, and none of them is in the package a merchant receives.
+- **The Tailwind `@source` test now checks every template, at any depth.** Its template floor
+  rises from 3 to the 4 templates the package ships (cart x2, product, widget), so losing one is a
+  failure rather than a smaller pass. It also checks that its one-level search finds every
+  `.phtml` the package ships, so a template added in a subdirectory cannot sit outside the check.
+  Its comment-stripping control now covers both comment openers (`/*` and `/**`) and a `@source`
+  line commented out with a plain `/* */`. Nothing in the installed module changes.
 - **This package had no way to run its own tests.** In the monorepo the phpunit, phpcs and phpstan
   configurations and the test bootstrap all lived at the repository root and covered every package.
   Extracting this one took its eight test files and left all four behind, so `phpunit -c

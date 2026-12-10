@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+#
+# pre-push for bluefairy/module-free-gift-hyva (one package; this repository IS the package).
+# Adapted from module-free-gift's hook, which is the reference for the estate's contract.
+#
+# TWO JOBS, and both of them can refuse a push:
+#
+#   1. A BRANCH push must carry a CHANGELOG.md change. Tags are skipped here: a tag names a
+#      commit already on the branch, so the "new commits" query is empty and this rule would
+#      reject every tag push.
+#
+#   2. A TAG push is allowed by a RECORDED VERDICT from the test server, and by nothing else.
+#      Nothing heavy runs on the machine that types the push (Jennifer, 2026-11-28: "nothing on
+#      local gates"): no phpunit, phpcs or phpstan, and no local Magento install is read. The
+#      test server gates the tree being tagged on both edition pairs and writes a file naming
+#      that TREE and both verdict lines; RIG_VERDICT points at it.
+#
+# INSTALL: this file is tracked. One line per clone, once:
+#
+#     git config core.hooksPath .githooks
+#
+# Test/Unit/Package/TheReleaseGateIsArmedTest refuses the suite until that is done, and refuses
+# a clone whose core.hooksPath points at a directory with no pre-push in it (which runs no hook
+# at all, silently). scripts/tests/test-pre-push-verdict.sh drives this file and shows every
+# refusal firing. Both .githooks/ and scripts/ are export-ignored: a merchant receives neither.
+#
+# NOT A SERVER-SIDE CONTROL. `git push --no-verify`, an unwired clone, or a tag made in
+# GitHub's UI all bypass it; branch and tag protection are not available on this plan. It stops
+# the honest mistake: tagging a tree nobody gated.
+
+set -u
+
+z40=0000000000000000000000000000000000000000
+has_commits=false
+changelog_updated=false
+tag_pushed=""
+tag_shas=""
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$z40" ] && continue
+
+    # A tag is recognised by WHERE IT LANDS (remote_ref), not by what was typed locally:
+    # `git push origin HEAD:refs/tags/v1.2.3` reports local_ref as HEAD, and reading local_ref
+    # alone let that tag through as a branch push with no verdict at all.
+    case "$remote_ref" in
+        refs/tags/*)
+            # EVERY tag, not the last one read: `git push --tags` can carry several.
+            tag_pushed="${tag_pushed} ${remote_ref#refs/tags/}"
+            tag_shas="${tag_shas} ${local_sha}"
+            continue
+            ;;
+    esac
+
+    if [ "$remote_sha" = "$z40" ]; then
+        new_commits=$(git log --format="%H" "$local_sha" --not --remotes 2>/dev/null)
+        # A new branch whose commits are all on the remote already brings nothing new, so
+        # there is nothing for a changelog entry to describe.
+        [ -n "$new_commits" ] || continue
+        # ONE diff-tree PER COMMIT. `xargs git diff-tree <sha> <sha> <sha>` - which is what
+        # this line was, ported from module-packagist-provisioner - does NOT mean "the files
+        # these commits touched": diff-tree given several tree-ish arguments compares them
+        # against each other, and for the six-commit first push of this branch it printed
+        # NOTHING. Empty output means no CHANGELOG match, so the rule rejected a push that
+        # updated three changelogs. It fails closed rather than open, which is why it went
+        # unnoticed - a gate that refuses everything is learned around with --no-verify.
+        changed=""
+        if [ -n "$new_commits" ]; then
+            for c in $new_commits; do
+                # --root, or a ROOT commit reports no files at all (it has no parent to
+                # diff against) and its changelog is invisible to this rule.
+                changed="${changed}$(git diff-tree --no-commit-id -r --root --name-only "$c")
+"
+            done
+            changed=$(echo "$changed" | sort -u)
+        fi
+    else
+        changed=$(git diff --name-only "$remote_sha" "$local_sha")
+    fi
+    has_commits=true
+
+    if echo "$changed" | grep -qE '(^|/)CHANGELOG\.md$'; then
+        changelog_updated=true
+    fi
+done
+
+if $has_commits && ! $changelog_updated; then
+    echo "" >&2
+    echo "  Push rejected: CHANGELOG.md has not been updated." >&2
+    echo "  Add an entry to CHANGELOG.md and commit it." >&2
+    echo "" >&2
+    exit 1
+fi
+
+if [ -n "$tag_pushed" ]; then
+    root="$(git rev-parse --show-toplevel)"
+    cd "$root" || exit 1
+
+    # Exactly one tag, and it must be a version: the package is installed at that version on the
+    # test server, so a second tag would be gated as if it were the first.
+    tag_version=""
+    set -- $tag_pushed
+    if [ "$#" -eq 1 ]; then
+        v="${1#v}"
+        if echo "$v" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$'; then
+            tag_version="$v"
+        fi
+    fi
+    if [ -z "$tag_version" ]; then
+        echo "" >&2
+        echo "  Tag push refused: push exactly one tag, and make it a version (x.y.z); got:${tag_pushed}." >&2
+        echo "" >&2
+        exit 1
+    fi
+
+    # --- A tag is allowed by a RECORDED VERDICT, and by nothing else -----------------------
+    #
+    # NOTHING HEAVY RUNS HERE (Jennifer, 2026-11-28: "nothing on local gates"). This hook used to
+    # fall back to running phpunit, phpcs and phpstan against a copy of MAGENTO_ROOT on whichever
+    # machine typed the push. That is the wrong machine: the Mac's only installs are a PHPUnit 9.6
+    # one that cannot read this suite's attribute data providers, and an uncompiled 2.4.8 whose
+    # phpstan refuses outright and whose PHPUnit trips a deprecation inside Magento's OWN vendor
+    # code because local PHP is 8.5 where the server's m248 runs 8.4. Suites belong on the test
+    # server and its five installs; the Mac does git. The fallback is gone, and a tag without a
+    # recorded verdict is refused outright.
+    #
+    # The test server gates the tree being tagged on BOTH edition pairs (Open Source 2.4.9 +
+    # 2.4.8-p5 and Adobe Commerce 2.4.9 + 2.4.8-p5) and records RIG_VERDICT: a file naming the
+    # gated TREE and both verdict lines.
+    #
+    # THE TREE, NOT THE COMMIT. A squash merge makes a new commit with an identical tree, so the
+    # commit is the wrong thing to match on; the tree is what was actually gated.
+    #
+    # EVERY REFUSAL SAYS WHY, and none is silent. Each has a control in
+    # scripts/tests/test-pre-push-verdict.sh.
+    refusal=""
+    want_tree=""
+    if [ -z "${RIG_VERDICT:-}" ]; then
+        refusal="RIG_VERDICT is not set, so nothing vouches for this tree."
+    elif [ ! -r "$RIG_VERDICT" ]; then
+        refusal="RIG_VERDICT names $RIG_VERDICT, which cannot be read."
+    else
+        set -- $tag_shas
+        if [ "$#" -ne 1 ]; then
+            refusal="$# tags are being pushed; a recorded verdict vouches for one tree only."
+        else
+            want_tree=$(git rev-parse "${1}^{tree}" 2>/dev/null || echo "")
+            got_tree=$(awk '$1 == "tree" { print $2; exit }' "$RIG_VERDICT")
+            pairs=$(grep -c '^verdict VERDICT GREEN (installs ' "$RIG_VERDICT" || true)
+            # A GREEN line is exactly the pair, or the pair followed by the counts a GREEN gate
+            # may add ("; 2 skipped allow-listed", "; 1 cases with 0 assertions"). Anything
+            # else after the pair ("removed ...", "not a verdict") is not a release verdict.
+            has_os=$(grep -cE '^verdict VERDICT GREEN \(installs 249 248(; [0-9]+ (skipped allow-listed|cases with 0 assertions))*\)$' "$RIG_VERDICT" || true)
+            has_ee=$(grep -cE '^verdict VERDICT GREEN \(installs 249c 248c(; [0-9]+ (skipped allow-listed|cases with 0 assertions))*\)$' "$RIG_VERDICT" || true)
+            not_green=$(grep '^verdict ' "$RIG_VERDICT" | grep -vc '^verdict VERDICT GREEN ' || true)
+            docs_claim=$(awk '$1 == "docs-only" { print $2; exit }' "$RIG_VERDICT")
+            docs_base=$(awk '$1 == "docs-only-base" { print $2; exit }' "$RIG_VERDICT")
+            if [ -z "$want_tree" ]; then
+                refusal="cannot resolve the tree of${tag_pushed}."
+            elif [ "$got_tree" != "$want_tree" ]; then
+                refusal="the verdict is for tree ${got_tree:-<none>}, but${tag_pushed} is tree ${want_tree}; it does not vouch for what is being pushed."
+            elif [ "$not_green" != 0 ]; then
+                refusal="the verdict carries ${not_green} line(s) that are not GREEN; any RED line refuses the release."
+            elif [ "$has_os" = 1 ] && [ "$has_ee" = 1 ]; then
+                :
+            elif [ "$docs_claim" = 1 ] && [ -n "$docs_base" ]; then
+                # DOCS-ONLY RELEASE. The release tool skips the test-server run when every file changed since
+                # the previous release tag is documentation, and says so in the verdict. That
+                # claim is not trusted on its own: the same diff, against the same base, is
+                # recomputed here, and it must agree.
+                docs_changed=$(git diff --name-only "$docs_base" "$1" -- . 2>/dev/null) || docs_changed="<unreadable base ${docs_base}>"
+                if [ -z "$docs_changed" ]; then
+                    refusal="the verdict claims a docs-only release, but nothing changed since ${docs_base}."
+                elif printf '%s\n' "$docs_changed" | grep -qviE \
+                    '(^|/)(CHANGELOG\.md|README(\.[A-Za-z]+)?|LICENSE(\.[A-Za-z]+)?)$|(^|/)docs/|\.(md|pdf|png|jpe?g|gif|svg|webp)$'; then
+                    refusal="the verdict claims a docs-only release, but files other than documentation changed since ${docs_base}: $(printf '%s\n' "$docs_changed" | grep -viE '(^|/)(CHANGELOG\.md|README(\.[A-Za-z]+)?|LICENSE(\.[A-Za-z]+)?)$|(^|/)docs/|\.(md|pdf|png|jpe?g|gif|svg|webp)$' | head -3 | tr '\n' ' ')"
+                else
+                    docs_ok=true
+                fi
+            else
+                refusal="the verdict carries ${pairs} GREEN pair(s); a release needs both '249 248' and '249c 248c'."
+            fi
+        fi
+    fi
+
+    if [ -z "$refusal" ] && [ "${docs_ok:-}" = true ]; then
+        echo "pre-push: recorded verdict accepted for tree ${want_tree} - docs-only release, re-checked against ${docs_base}." >&2
+        sed -n 's/^verdict /  /p' "$RIG_VERDICT" >&2
+        exit 0
+    fi
+    if [ -z "$refusal" ]; then
+        echo "pre-push: recorded verdict accepted for tree ${want_tree} - both edition pairs GREEN." >&2
+        sed -n 's/^verdict /  /p; s/^run /    run /p' "$RIG_VERDICT" >&2
+        exit 0
+    fi
+
+    echo "" >&2
+    echo "  Tag push refused: ${refusal}" >&2
+    echo "" >&2
+    echo "  A tag is a release, and a release is gated on the test server - never on this machine." >&2
+    echo "  Gate the tree being tagged on BOTH edition pairs (Open Source 249 + 248, then Adobe" >&2
+    echo "  Commerce 249c + 248c) with the gate command in the Developer Handbook, then point" >&2
+    echo "  RIG_VERDICT at the verdict file it wrote and push again:" >&2
+    echo "" >&2
+    echo "    RIG_VERDICT=<the verdict file> git push origin${tag_pushed}" >&2
+    echo "" >&2
+    echo "  The package is gated at the tag version, ${tag_version}." >&2
+    echo "" >&2
+    exit 1
+fi
+
+exit 0
