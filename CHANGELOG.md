@@ -1,6 +1,6 @@
 # Changelog — BlueFairy_FreeGiftHyva
 
-## Unreleased
+## 1.3.1 — 2026-12-10
 
 ### Changed
 - **PHP 8.3 is supported.** The package now declares `~8.3.0 || ~8.4.0 || ~8.5.0`, in step with
