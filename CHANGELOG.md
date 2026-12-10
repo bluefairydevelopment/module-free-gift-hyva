@@ -9,6 +9,7 @@
 
 ### Documentation
 - **Every shipped screenshot is listed with its SHA-256 in `docs/images/REVIEWED.md`.**
+- **The PDF guide describes 1.3.1.** Its cover now reads v1.3.1 and lists PHP 8.3, 8.4 and 8.5.
 
 ### Tests
 - **The supported PHP and Magento versions are checked against the ones tested.** A test reads the
