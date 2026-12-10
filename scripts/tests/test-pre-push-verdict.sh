@@ -152,18 +152,24 @@ throwaway() {  # throwaway <dir>
 # --- DOCS-ONLY RELEASES, IN A THROWAWAY REPOSITORY -------------------------------------------
 # rig tag writes "docs-only 1" and "docs-only-base <tag>" instead of the two pairs when nothing
 # but documentation changed since the previous tag. The hook must recompute that diff itself.
-docs_push() {  # docs_push <label> <want-rc> <want-substring> <base-in-verdict> <file-changed-after-base>
-    local label="$1" want_rc="$2" want_txt="$3" base="$4" after="$5"
-    local repo="$WORK/docs-$pass-$fail" out rc sha
+docs_push() {  # docs_push <label> <want-rc> <want-substring> <base-in-verdict> <file-changed-after-base> [scope]
+    local label="$1" want_rc="$2" want_txt="$3" base="$4" after="$5" scope="${6:-}"
+    local repo="$WORK/docs-$pass-$fail" out rc sha f
     throwaway "$repo"
-    mkdir -p "$repo/${PKG}src" "$repo/${PKG}docs"
-    echo x > "$repo/${PKG}src/a.php"; echo x > "$repo/${PKG}README.md"
+    mkdir -p "$repo/${PKG}src" "$repo/${PKG}docs" "$repo/${PKG}Test"
+    echo x > "$repo/${PKG}src/a.php"; echo x > "$repo/${PKG}README.md"; echo x > "$repo/${PKG}Test/t.php"
+    printf 'Test/ export-ignore\n' > "$repo/${PKG}.gitattributes"
     git -C "$repo" add -A; git -C "$repo" commit -q -m base; git -C "$repo" tag v1.0.0
-    mkdir -p "$repo/$(dirname "${PKG}$after")"; echo y >> "$repo/${PKG}$after"
+    git -C "$repo" branch gated
+    git -C "$repo" checkout -q -b side; echo s >> "$repo/${PKG}README.md"; git -C "$repo" commit -qam side
+    git -C "$repo" checkout -q -
+    [ "$base" = GATED ] && base=$(git -C "$repo" rev-parse gated)
+    [ "$base" = SIDE ] && base=$(git -C "$repo" rev-parse side)
+    for f in $after; do mkdir -p "$repo/$(dirname "${PKG}$f")"; echo y >> "$repo/${PKG}$f"; done
     git -C "$repo" add -A; git -C "$repo" commit -q -m change
     sha=$(git -C "$repo" rev-parse HEAD)
     { echo "rig-verdict 1"; echo "tree $(git -C "$repo" rev-parse 'HEAD^{tree}')"
-      echo "docs-only 1"; echo "docs-only-base $base"
+      echo "docs-only 1"; echo "docs-only-base $base"; [ -n "$scope" ] && echo "docs-only-scope $scope"
       echo "verdict VERDICT GREEN (docs-only; composer validate only, base $base)"; } > "$repo.verdict"
     out=$(cd "$repo" && RIG_VERDICT="$repo.verdict" bash "$HOOK" origin x \
         <<< "refs/tags/v1.0.1 $sha refs/tags/v1.0.1 0000000000000000000000000000000000000000" 2>&1)
@@ -177,6 +183,18 @@ docs_push "D2 a .php changed since the base: the docs-only claim is refused" 1 "
     v1.0.0 src/a.php
 docs_push "D3 a base that does not exist: the docs-only claim is refused" 1 "files other than documentation" \
     v0.0.0-nope docs/guide.pdf
+
+# Measured from a commit gated GREEN on both pairs: only shipped files count.
+docs_push "D4 since a gated commit, a non-shipped test and docs changed: accepted" 0 "docs-only release" \
+    GATED "Test/t.php CHANGELOG.md" shipped
+docs_push "D5 since a gated commit, a shipped .php changed: refused" 1 "files other than documentation" \
+    GATED src/a.php shipped
+docs_push "D6 a gated base that is not an ancestor of the tag: refused" 1 "not an ancestor" \
+    SIDE docs/guide.pdf shipped
+docs_push "D7 the same non-shipped test change with NO scope (plain diff since the tag): refused" 1 "files other than documentation" \
+    v1.0.0 Test/t.php
+docs_push "D8 a scope the hook does not know: refused" 1 "unknown docs-only scope" \
+    GATED docs/guide.pdf everything
 
 # --- THE BRANCH RULE, IN A THROWAWAY REPOSITORY ----------------------------------------------
 branch_push() {  # branch_push <label> <want-rc> <want-substring> <file>...

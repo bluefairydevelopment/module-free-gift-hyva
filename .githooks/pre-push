@@ -31,6 +31,26 @@
 set -u
 
 z40=0000000000000000000000000000000000000000
+
+# shipped_changes <base> <head> <path>...: files that differ between what `git archive` ships
+# (export-ignore applied) at <base> and at <head>, one per line. Fails if either cannot be read.
+shipped_changes() {
+    local base=$1 head=$2 lists="" f a b c p; shift 2
+    git rev-parse -q --verify "$base^{commit}" >/dev/null || return 1
+    for c in "$base" "$head"; do
+        for p in "$@"; do
+            # A package that does not exist at one end has nothing shipped there.
+            [ "$p" = . ] || git cat-file -e "$c:$p" 2>/dev/null || continue
+            lists="$lists
+$(git archive --format=tar "$c" -- "$p" | tar -tf -)" || return 1
+        done
+    done
+    printf '%s\n' "$lists" | grep -v -e '/$' -e '^$' | sort -u | while IFS= read -r f; do
+        a=$(git rev-parse -q --verify "$base:$f" 2>/dev/null || true)
+        b=$(git rev-parse -q --verify "$head:$f" 2>/dev/null || true)
+        [ "$a" = "$b" ] || printf '%s\n' "$f"
+    done
+}
 has_commits=false
 changelog_updated=false
 tag_pushed=""
@@ -154,6 +174,7 @@ if [ -n "$tag_pushed" ]; then
             not_green=$(grep '^verdict ' "$RIG_VERDICT" | grep -vc '^verdict VERDICT GREEN ' || true)
             docs_claim=$(awk '$1 == "docs-only" { print $2; exit }' "$RIG_VERDICT")
             docs_base=$(awk '$1 == "docs-only-base" { print $2; exit }' "$RIG_VERDICT")
+            docs_scope=$(awk '$1 == "docs-only-scope" { print $2; exit }' "$RIG_VERDICT")
             if [ -z "$want_tree" ]; then
                 refusal="cannot resolve the tree of${tag_pushed}."
             elif [ "$got_tree" != "$want_tree" ]; then
@@ -167,7 +188,20 @@ if [ -n "$tag_pushed" ]; then
                 # the previous release tag is documentation, and says so in the verdict. That
                 # claim is not trusted on its own: the same diff, against the same base, is
                 # recomputed here, and it must agree.
-                docs_changed=$(git diff --name-only "$docs_base" "$1" -- . 2>/dev/null) || docs_changed="<unreadable base ${docs_base}>"
+                if [ "$docs_scope" = shipped ]; then
+                    # Measured from a commit gated GREEN on both pairs, not from the previous tag:
+                    # only what the package SHIPS counts (what `git archive` puts in it, with
+                    # export-ignore applied). The base must be an ancestor of what is tagged.
+                    if git merge-base --is-ancestor "$docs_base" "$1" 2>/dev/null; then
+                        docs_changed=$(shipped_changes "$docs_base" "$1" .) || docs_changed="<unreadable base ${docs_base}>"
+                    else
+                        docs_changed="<base ${docs_base} is not an ancestor of the tag>"
+                    fi
+                elif [ -n "$docs_scope" ]; then
+                    docs_changed="<unknown docs-only scope ${docs_scope}>"
+                else
+                    docs_changed=$(git diff --name-only "$docs_base" "$1" -- . 2>/dev/null) || docs_changed="<unreadable base ${docs_base}>"
+                fi
                 if [ -z "$docs_changed" ]; then
                     refusal="the verdict claims a docs-only release, but nothing changed since ${docs_base}."
                 elif printf '%s\n' "$docs_changed" | grep -qviE \

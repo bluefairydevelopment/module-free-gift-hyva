@@ -22,7 +22,9 @@
   (for example `HEAD:refs/tags/v1.3.1`) is checked like any other tag. Any failing line in the
   recorded result refuses the tag, even beside a passing line for the same installs. A passing line may carry the test server's
   count of allowed skips; the package tests check that the hook still requires both results. A documentation-only release is accepted after the hook
-  confirms for itself that only documentation changed. A new branch made only of commits already
+  confirms for itself that only documentation changed, counted either from the previous release
+  or from a later commit that already passed on the test server; from such a commit only the
+  files in the package a merchant receives count. A new branch made only of commits already
   on the server needs no changelog entry. The hook and its tests are
   development files only; nothing in the
   installed module changes, and none of them is in the package a merchant receives.
