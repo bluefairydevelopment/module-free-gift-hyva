@@ -20,7 +20,8 @@
   still carry a changelog entry. The hook's own tests cover a tag push with and without a valid
   verdict and a branch push with and without a changelog entry. A tag pushed under another name
   (for example `HEAD:refs/tags/v1.3.1`) is checked like any other tag. Any failing line in the
-  recorded result refuses the tag, even beside a passing line for the same installs. A documentation-only release is accepted after the hook
+  recorded result refuses the tag, even beside a passing line for the same installs. A passing line may carry the test server's
+  count of allowed skips. A documentation-only release is accepted after the hook
   confirms for itself that only documentation changed. A new branch made only of commits already
   on the server needs no changelog entry. The hook and its tests are
   development files only; nothing in the

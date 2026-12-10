@@ -102,8 +102,9 @@ class TheReleaseGateIsArmedTest extends TestCase
 
         self::assertStringContainsString('RIG_VERDICT', $code, 'the hook does not read a recorded verdict');
         foreach (['249 248', '249c 248c'] as $pair) {
+            // The pair is matched as a pattern (a GREEN line may carry rig's allow-listed counts).
             self::assertStringContainsString(
-                '(installs ' . $pair . ')',
+                'VERDICT GREEN \\(installs ' . $pair,
                 $code,
                 "the hook does not require a GREEN verdict for the {$pair} pair"
             );
