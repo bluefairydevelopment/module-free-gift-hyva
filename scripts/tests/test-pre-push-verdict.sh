@@ -162,7 +162,8 @@ docs_push() {  # docs_push <label> <want-rc> <want-substring> <base-in-verdict> 
     echo x > "$repo/${PKG}src/a.php"; echo x > "$repo/${PKG}README.md"; echo x > "$repo/${PKG}Test/t.php"
     # As in the real packages, .gitattributes does not ship itself - so a change to it is visible
     # only through what it does to the archive (D12).
-    printf 'Test/ export-ignore\n.gitattributes export-ignore\n' > "$repo/${PKG}.gitattributes"
+    printf 'Test/ export-ignore\n.gitattributes export-ignore\n%s' "${EXTRA_IGNORE:+$EXTRA_IGNORE export-ignore
+}" > "$repo/${PKG}.gitattributes"
     git -C "$repo" add -A; git -C "$repo" commit -q -m base; git -C "$repo" tag v1.0.0
     git -C "$repo" branch gated
     git -C "$repo" checkout -q -b side; echo s >> "$repo/${PKG}README.md"; git -C "$repo" commit -qam side
@@ -229,6 +230,8 @@ docs_push "D15 CONTROL nothing changed since the previous TAG (no scope): still 
     v1.0.0 ""
 docs_push "D16 CONTROL the tag is the gated commit but its Commerce run is RED: refused" 1 "is not GREEN" \
     GATED "" shipped red
+EXTRA_IGNORE='*' docs_push "D17 the tag is the gated commit but the package ships no files: refused" 1 "ships no files" \
+    GATED "" shipped
 
 # --- THE BRANCH RULE, IN A THROWAWAY REPOSITORY ----------------------------------------------
 branch_push() {  # branch_push <label> <want-rc> <want-substring> <file>...
