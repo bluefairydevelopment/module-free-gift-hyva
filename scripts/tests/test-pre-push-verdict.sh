@@ -108,7 +108,7 @@ mkverdict "$WORK/none" "$TAG_TREE" none
 tag_push "A7 right tree, no GREEN pair" 1 "a release needs both" "$ONE_TAG" RIG_VERDICT="$WORK/none"
 
 mkverdict "$WORK/red" "$TAG_TREE" red
-tag_push "A8 one pair RED is not read as GREEN" 1 "a release needs both" "$ONE_TAG" RIG_VERDICT="$WORK/red"
+tag_push "A8 one pair RED is not read as GREEN" 1 "not GREEN" "$ONE_TAG" RIG_VERDICT="$WORK/red"
 
 tag_push "A9 two tags in one push" 1 "push exactly one tag" \
     "$ONE_TAG
