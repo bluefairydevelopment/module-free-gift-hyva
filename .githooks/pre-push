@@ -55,6 +55,18 @@ gated_runs_bad() {
     done
 }
 
+# ships_any <commit> <path>...: does `git archive` ship at least one file under <path>s at <commit>?
+# shipped_changes cannot tell "nothing changed" from "nothing could be read" (a package path absent
+# at both ends, an archive failing at both), so an empty change list is trusted only with this.
+ships_any() {
+    local c=$1 p; shift
+    for p in "$@"; do
+        [ "$p" = . ] || git cat-file -e "$c:$p" 2>/dev/null || continue
+        git archive --format=tar "$c" -- "$p" 2>/dev/null | tar -tf - 2>/dev/null | grep -qv '/$' && return 0
+    done
+    return 1
+}
+
 shipped_changes() {
     local base=$1 head=$2; shift 2
     git rev-parse -q --verify "$base^{commit}" >/dev/null || return 1
@@ -230,7 +242,15 @@ if [ -n "$tag_pushed" ]; then
                 else
                     docs_changed=$(git diff --name-only "$docs_base" "$1" -- . 2>/dev/null) || docs_changed="<unreadable base ${docs_base}>"
                 fi
-                if [ -z "$docs_changed" ]; then
+                if [ -z "$docs_changed" ] && [ "$docs_scope" = shipped ] && ! ships_any "$1" .; then
+                    refusal="the verdict claims a docs-only release with nothing changed since ${docs_base}, but the tag ships no files under .."
+                elif [ -z "$docs_changed" ] && [ "$docs_scope" = shipped ]; then
+                    # Nothing the package ships changed since the commit gated GREEN on both pairs
+                    # (the tag IS that commit, or only unshipped files such as tests moved): those
+                    # runs tested exactly what is tagged. The base was proved an ancestor and shown
+                    # gated above, so an empty list here is a measurement, not an unreadable base.
+                    docs_ok=true
+                elif [ -z "$docs_changed" ]; then
                     refusal="the verdict claims a docs-only release, but nothing changed since ${docs_base}."
                 elif printf '%s\n' "$docs_changed" | grep -qviE \
                     '(^|/)(CHANGELOG\.md|README(\.[A-Za-z]+)?|LICENSE(\.[A-Za-z]+)?)$|(^|/)docs/|\.(md|pdf|png|jpe?g|gif|svg|webp)$'; then

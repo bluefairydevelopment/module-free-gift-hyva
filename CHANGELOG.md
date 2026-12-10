@@ -1,5 +1,17 @@
 # Changelog — BlueFairy_FreeGiftHyva
 
+## Unreleased
+
+### Development only
+
+- **A release whose code is exactly what already passed on the test server is accepted without a
+  second run.** The release check on version tags accepts a documentation-only release counted from
+  a commit that passed on the test server. It now also accepts the case where nothing the merchant receives changed at all
+  since that commit, for example when the release is tagged on that very commit. The hook still
+  confirms both named test-server results, and now also that the tagged package contains files, so
+  an unreadable or missing package can never pass as "unchanged". None of this ships with the
+  extension.
+
 ## 1.3.1 — 2026-12-10
 
 ### Changed
