@@ -34,22 +34,46 @@ z40=0000000000000000000000000000000000000000
 
 # shipped_changes <base> <head> <path>...: files that differ between what `git archive` ships
 # (export-ignore applied) at <base> and at <head>, one per line. Fails if either cannot be read.
+# gated_runs_bad <base> <os-run> <ee-run>: prints why the two named gate runs do NOT show <base>
+# uploaded clean and GREEN (with lint blocking) on "249 248" and "249c 248c"; prints nothing when
+# they do. The run records are read from RIG_GATE_RUNS, which the release tool sets on its push.
+gated_runs_bad() {
+    local base=$1 os=${2:-} ee=${3:-} run want sum last
+    [ -n "${RIG_GATE_RUNS:-}" ] || { echo "RIG_GATE_RUNS is not set"; return; }
+    [ -n "$os" ] && [ -n "$ee" ] || { echo "the verdict names no two runs"; return; }
+    for run in "$os:249 248" "$ee:249c 248c"; do
+        want=${run#*:}; run=${run%%:*}
+        case "$run" in *[!0-9-]*|"") echo "run name $run is not a run"; return ;; esac
+        sum="$RIG_GATE_RUNS/$run/summary"
+        [ -r "$sum" ] || { echo "no record for run $run"; return; }
+        last=$(tail -1 "$sum")
+        printf '%s\n' "$last" | grep -qE "^VERDICT GREEN \\(installs ${want}(; [0-9]+ (skipped allow-listed|cases with 0 assertions))*\\)\$" \
+            || { echo "run $run is not GREEN on $want"; return; }
+        grep -qx 'info lint mode: block' "$sum" || { echo "run $run did not block on lint"; return; }
+        awk -v s="$base" '$1=="info" && $2=="tree" && $4=="HEAD" && $5==s && $6=="dirty=0" {f=1} END {exit !f}' "$sum" \
+            || { echo "run $run did not gate ${base} clean"; return; }
+    done
+}
+
 shipped_changes() {
-    local base=$1 head=$2 lists="" f a b c p; shift 2
+    local base=$1 head=$2; shift 2
     git rev-parse -q --verify "$base^{commit}" >/dev/null || return 1
-    for c in "$base" "$head"; do
+    # Membership AND content: "<blob><TAB><path>" for each file the archive ships at one end.
+    # A file that starts or stops shipping (an export-ignore added or removed) is a change even when
+    # its blob is the same in both trees.
+    _shipped_at() {
+        local c=$1 p f; shift
         for p in "$@"; do
             # A package that does not exist at one end has nothing shipped there.
             [ "$p" = . ] || git cat-file -e "$c:$p" 2>/dev/null || continue
-            lists="$lists
-$(git archive --format=tar "$c" -- "$p" | tar -tf -)" || return 1
-        done
-    done
-    printf '%s\n' "$lists" | grep -v -e '/$' -e '^$' | sort -u | while IFS= read -r f; do
-        a=$(git rev-parse -q --verify "$base:$f" 2>/dev/null || true)
-        b=$(git rev-parse -q --verify "$head:$f" 2>/dev/null || true)
-        [ "$a" = "$b" ] || printf '%s\n' "$f"
-    done
+            git archive --format=tar "$c" -- "$p" | tar -tf - | grep -v -e '/$' -e '^$' |
+            while IFS= read -r f; do printf '%s\t%s\n' "$(git rev-parse -q --verify "$c:$f")" "$f"; done
+        done | sort
+    }
+    comm -3 <(_shipped_at "$base" "$@") <(_shipped_at "$head" "$@") | awk -F '\t' '{ print $NF }' | sort -u
+    # Any .gitattributes changed anywhere in the repository decides what ships, wherever it sits
+    # (a root one applies to every package and lies outside the package paths): never docs-only.
+    git diff --name-only "$base" "$head" | grep -E '(^|/)\.gitattributes$' || true
 }
 has_commits=false
 changelog_updated=false
@@ -192,7 +216,11 @@ if [ -n "$tag_pushed" ]; then
                     # Measured from a commit gated GREEN on both pairs, not from the previous tag:
                     # only what the package SHIPS counts (what `git archive` puts in it, with
                     # export-ignore applied). The base must be an ancestor of what is tagged.
-                    if git merge-base --is-ancestor "$docs_base" "$1" 2>/dev/null; then
+                    docs_runs=$(awk '$1 == "docs-only-runs" { print $2, $3; exit }' "$RIG_VERDICT")
+                    runs_bad=$(gated_runs_bad "$docs_base" $docs_runs)
+                    if [ -n "$runs_bad" ]; then
+                        docs_changed="<base ${docs_base} is not shown gated: ${runs_bad}>"
+                    elif git merge-base --is-ancestor "$docs_base" "$1" 2>/dev/null; then
                         docs_changed=$(shipped_changes "$docs_base" "$1" .) || docs_changed="<unreadable base ${docs_base}>"
                     else
                         docs_changed="<base ${docs_base} is not an ancestor of the tag>"
