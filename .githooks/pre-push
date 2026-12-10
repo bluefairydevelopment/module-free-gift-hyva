@@ -230,7 +230,13 @@ if [ -n "$tag_pushed" ]; then
                 else
                     docs_changed=$(git diff --name-only "$docs_base" "$1" -- . 2>/dev/null) || docs_changed="<unreadable base ${docs_base}>"
                 fi
-                if [ -z "$docs_changed" ]; then
+                if [ -z "$docs_changed" ] && [ "$docs_scope" = shipped ]; then
+                    # Nothing the package ships changed since the commit gated GREEN on both pairs
+                    # (the tag IS that commit, or only unshipped files such as tests moved): those
+                    # runs tested exactly what is tagged. The base was proved an ancestor and shown
+                    # gated above, so an empty list here is a measurement, not an unreadable base.
+                    docs_ok=true
+                elif [ -z "$docs_changed" ]; then
                     refusal="the verdict claims a docs-only release, but nothing changed since ${docs_base}."
                 elif printf '%s\n' "$docs_changed" | grep -qviE \
                     '(^|/)(CHANGELOG\.md|README(\.[A-Za-z]+)?|LICENSE(\.[A-Za-z]+)?)$|(^|/)docs/|\.(md|pdf|png|jpe?g|gif|svg|webp)$'; then

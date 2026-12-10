@@ -175,7 +175,7 @@ docs_push() {  # docs_push <label> <want-rc> <want-substring> <base-in-verdict> 
             *) mkdir -p "$repo/$(dirname "${PKG}$f")"; echo y >> "$repo/${PKG}$f" ;;
         esac
     done
-    git -C "$repo" add -A; git -C "$repo" commit -q -m change
+    git -C "$repo" add -A; [ -z "$after" ] || git -C "$repo" commit -q -m change
     sha=$(git -C "$repo" rev-parse HEAD)
     { echo "rig-verdict 1"; echo "tree $(git -C "$repo" rev-parse 'HEAD^{tree}')"
       echo "docs-only 1"; echo "docs-only-base $base"; [ -n "$scope" ] && echo "docs-only-scope $scope"
@@ -219,6 +219,16 @@ docs_push "D11 shipped scope whose named run only advised on lint: refused" 1 "d
     GATED "CHANGELOG.md" shipped advisory
 docs_push "D12 an export-ignore that stops shipping src/ (blobs unchanged): refused" 1 "files other than documentation" \
     GATED "EIGNORE:src/ CHANGELOG.md" shipped
+# The tag IS the gated commit, or only unshipped files changed since it: the gated runs tested
+# exactly what ships (2026-12-10: Free Gift 1.2.5 re-gated a whole edition pair for this).
+docs_push "D13 the tag is the gated commit itself (shipped scope): accepted" 0 "docs-only release" \
+    GATED "" shipped
+docs_push "D14 since a gated commit only a non-shipped test changed: accepted" 0 "docs-only release" \
+    GATED "Test/t.php" shipped
+docs_push "D15 CONTROL nothing changed since the previous TAG (no scope): still refused" 1 "nothing changed since" \
+    v1.0.0 ""
+docs_push "D16 CONTROL the tag is the gated commit but its Commerce run is RED: refused" 1 "is not GREEN" \
+    GATED "" shipped red
 
 # --- THE BRANCH RULE, IN A THROWAWAY REPOSITORY ----------------------------------------------
 branch_push() {  # branch_push <label> <want-rc> <want-substring> <file>...
