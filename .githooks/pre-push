@@ -163,7 +163,7 @@ if [ -n "$tag_pushed" ]; then
             elif [ "$has_os" = 1 ] && [ "$has_ee" = 1 ]; then
                 :
             elif [ "$docs_claim" = 1 ] && [ -n "$docs_base" ]; then
-                # DOCS-ONLY RELEASE. `rig tag` skips the box run when every file changed since
+                # DOCS-ONLY RELEASE. The release tool skips the test-server run when every file changed since
                 # the previous release tag is documentation, and says so in the verdict. That
                 # claim is not trusted on its own: the same diff, against the same base, is
                 # recomputed here, and it must agree.
