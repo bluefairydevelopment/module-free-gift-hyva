@@ -18,7 +18,11 @@
   pre-push hook now refuses a version tag unless a recorded test-server verdict names the exact tree
   being tagged and shows Magento Open Source and Adobe Commerce both passing. Branch pushes must
   still carry a changelog entry. The hook's own tests cover a tag push with and without a valid
-  verdict and a branch push with and without a changelog entry. The hook and its tests are
+  verdict and a branch push with and without a changelog entry. A tag pushed under another name
+  (for example `HEAD:refs/tags/v1.3.1`) is checked like any other tag. Any failing line in the
+  recorded result refuses the tag. A documentation-only release is accepted after the hook
+  confirms for itself that only documentation changed. A new branch made only of commits already
+  on the server needs no changelog entry. The hook and its tests are
   development files only; nothing in the
   installed module changes, and none of them is in the package a merchant receives.
 - **The Tailwind `@source` test now checks every template, at any depth.** Its template floor

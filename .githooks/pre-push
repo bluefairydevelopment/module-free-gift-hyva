@@ -39,19 +39,23 @@ tag_shas=""
 while read -r local_ref local_sha remote_ref remote_sha; do
     [ "$local_sha" = "$z40" ] && continue
 
-    case "$local_ref" in
+    # A tag is recognised by WHERE IT LANDS (remote_ref), not by what was typed locally:
+    # `git push origin HEAD:refs/tags/v1.2.3` reports local_ref as HEAD, and reading local_ref
+    # alone let that tag through as a branch push with no verdict at all.
+    case "$remote_ref" in
         refs/tags/*)
             # EVERY tag, not the last one read: `git push --tags` can carry several.
-            tag_pushed="${tag_pushed} ${local_ref#refs/tags/}"
+            tag_pushed="${tag_pushed} ${remote_ref#refs/tags/}"
             tag_shas="${tag_shas} ${local_sha}"
             continue
             ;;
     esac
 
-    has_commits=true
-
     if [ "$remote_sha" = "$z40" ]; then
         new_commits=$(git log --format="%H" "$local_sha" --not --remotes 2>/dev/null)
+        # A new branch whose commits are all on the remote already brings nothing new, so
+        # there is nothing for a changelog entry to describe.
+        [ -n "$new_commits" ] || continue
         # ONE diff-tree PER COMMIT. `xargs git diff-tree <sha> <sha> <sha>` - which is what
         # this line was, ported from module-packagist-provisioner - does NOT mean "the files
         # these commits touched": diff-tree given several tree-ish arguments compares them
@@ -72,6 +76,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     else
         changed=$(git diff --name-only "$remote_sha" "$local_sha")
     fi
+    has_commits=true
 
     if echo "$changed" | grep -qE '(^|/)CHANGELOG\.md$'; then
         changelog_updated=true
@@ -141,18 +146,47 @@ if [ -n "$tag_pushed" ]; then
             want_tree=$(git rev-parse "${1}^{tree}" 2>/dev/null || echo "")
             got_tree=$(awk '$1 == "tree" { print $2; exit }' "$RIG_VERDICT")
             pairs=$(grep -c '^verdict VERDICT GREEN (installs ' "$RIG_VERDICT" || true)
-            has_os=$(grep -c '^verdict VERDICT GREEN (installs 249 248)$' "$RIG_VERDICT" || true)
-            has_ee=$(grep -c '^verdict VERDICT GREEN (installs 249c 248c)$' "$RIG_VERDICT" || true)
+            # A GREEN line is exactly the pair, or the pair followed by the counts a GREEN gate
+            # may add ("; 2 skipped allow-listed", "; 1 cases with 0 assertions"). Anything
+            # else after the pair ("removed ...", "not a verdict") is not a release verdict.
+            has_os=$(grep -cE '^verdict VERDICT GREEN \(installs 249 248(; [0-9]+ (skipped allow-listed|cases with 0 assertions))*\)$' "$RIG_VERDICT" || true)
+            has_ee=$(grep -cE '^verdict VERDICT GREEN \(installs 249c 248c(; [0-9]+ (skipped allow-listed|cases with 0 assertions))*\)$' "$RIG_VERDICT" || true)
+            not_green=$(grep '^verdict ' "$RIG_VERDICT" | grep -vc '^verdict VERDICT GREEN ' || true)
+            docs_claim=$(awk '$1 == "docs-only" { print $2; exit }' "$RIG_VERDICT")
+            docs_base=$(awk '$1 == "docs-only-base" { print $2; exit }' "$RIG_VERDICT")
             if [ -z "$want_tree" ]; then
                 refusal="cannot resolve the tree of${tag_pushed}."
             elif [ "$got_tree" != "$want_tree" ]; then
                 refusal="the verdict is for tree ${got_tree:-<none>}, but${tag_pushed} is tree ${want_tree}; it does not vouch for what is being pushed."
-            elif [ "$has_os" != 1 ] || [ "$has_ee" != 1 ]; then
+            elif [ "$not_green" != 0 ]; then
+                refusal="the verdict carries ${not_green} line(s) that are not GREEN; any RED line refuses the release."
+            elif [ "$has_os" = 1 ] && [ "$has_ee" = 1 ]; then
+                :
+            elif [ "$docs_claim" = 1 ] && [ -n "$docs_base" ]; then
+                # DOCS-ONLY RELEASE. `rig tag` skips the box run when every file changed since
+                # the previous release tag is documentation, and says so in the verdict. That
+                # claim is not trusted on its own: the same diff, against the same base, is
+                # recomputed here, and it must agree.
+                docs_changed=$(git diff --name-only "$docs_base" "$1" -- . 2>/dev/null) || docs_changed="<unreadable base ${docs_base}>"
+                if [ -z "$docs_changed" ]; then
+                    refusal="the verdict claims a docs-only release, but nothing changed since ${docs_base}."
+                elif printf '%s\n' "$docs_changed" | grep -qviE \
+                    '(^|/)(CHANGELOG\.md|README(\.[A-Za-z]+)?|LICENSE(\.[A-Za-z]+)?)$|(^|/)docs/|\.(md|pdf|png|jpe?g|gif|svg|webp)$'; then
+                    refusal="the verdict claims a docs-only release, but files other than documentation changed since ${docs_base}: $(printf '%s\n' "$docs_changed" | grep -viE '(^|/)(CHANGELOG\.md|README(\.[A-Za-z]+)?|LICENSE(\.[A-Za-z]+)?)$|(^|/)docs/|\.(md|pdf|png|jpe?g|gif|svg|webp)$' | head -3 | tr '\n' ' ')"
+                else
+                    docs_ok=true
+                fi
+            else
                 refusal="the verdict carries ${pairs} GREEN pair(s); a release needs both '249 248' and '249c 248c'."
             fi
         fi
     fi
 
+    if [ -z "$refusal" ] && [ "${docs_ok:-}" = true ]; then
+        echo "pre-push: recorded verdict accepted for tree ${want_tree} - docs-only release, re-checked against ${docs_base}." >&2
+        sed -n 's/^verdict /  /p' "$RIG_VERDICT" >&2
+        exit 0
+    fi
     if [ -z "$refusal" ]; then
         echo "pre-push: recorded verdict accepted for tree ${want_tree} - both edition pairs GREEN." >&2
         sed -n 's/^verdict /  /p; s/^run /    run /p' "$RIG_VERDICT" >&2
