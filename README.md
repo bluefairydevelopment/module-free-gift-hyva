@@ -49,10 +49,32 @@ php bin/magento module:enable BlueFairy_FreeGiftHyva
 ```bash
 php bin/magento setup:upgrade
 php -d memory_limit=2G bin/magento setup:di:compile
+```
+
+### 4. Rebuild your theme's CSS
+
+Hyvä compiles one stylesheet per theme, from the classes it finds in the registered modules. Until
+yours is rebuilt, the templates have only the classes your theme already uses. Run your theme's build
+command, for example `npm run build`, in the theme's `web/tailwind` directory:
+
+```bash
+php bin/magento hyva:config:generate
+cd app/design/frontend/<Vendor>/<theme>/web/tailwind
+npm run build
+```
+
+### 5. Deploy static content and flush the cache
+
+Deploy static content after the stylesheet has been rebuilt, never before: in production mode the store
+serves the deployed copy. Back in the Magento project root:
+
+```bash
+# Production mode only
+php bin/magento setup:static-content:deploy
 php bin/magento cache:flush
 ```
 
-### 4. Verify installation
+### 6. Verify installation
 
 ```bash
 php bin/magento module:status BlueFairy_FreeGiftHyva

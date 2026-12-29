@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Documentation
+
+- The installation steps now include rebuilding the theme stylesheet, which they left out, and
+  deploying static content after it. In production
+  mode a store that deploys first keeps serving the old stylesheet.
+
 ### Development only
 
 - **A release whose code is exactly what already passed on the test server is accepted without a
