@@ -69,8 +69,8 @@ class TheBaseRequirementShipsWhatThisPackageDocumentsTest extends TestCase
 
     private function require(string $name): string
     {
-        $manifest = json_decode((string) file_get_contents($this->root() . '/FreeGiftHyva/composer.json'), true, 512, JSON_THROW_ON_ERROR);
-        self::assertIsString($manifest['require'][$name] ?? null, "FreeGiftHyva/composer.json requires no {$name}");
+        $manifest = json_decode((string) file_get_contents(dirname(__DIR__, 3) . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsString($manifest['require'][$name] ?? null, "composer.json requires no {$name}");
 
         return $manifest['require'][$name];
     }
