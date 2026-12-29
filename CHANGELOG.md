@@ -10,6 +10,8 @@
 
 ### Development only
 
+- One test read this package's requirements from a folder with its old name, and failed in every other
+  checkout. It reads the package's own file now.
 - **A release whose code is exactly what already passed on the test server is accepted without a
   second run.** The release check on version tags accepts a documentation-only release counted from
   a commit that passed on the test server. It now also accepts the case where nothing the merchant receives changed at all
