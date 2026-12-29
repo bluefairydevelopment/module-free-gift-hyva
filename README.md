@@ -27,21 +27,19 @@ Hyvä **Theme** companion for BlueFairy_FreeGift (a storefront built on `Hyva_Th
 
 ### 1. Require the package
 
-This companion is free and open source, published on public Packagist. It needs no repository
-configuration and no credentials.
+This companion is free and on public Packagist. The core module it extends,
+`bluefairy/module-free-gift` (`^1.2`), is a paid extension. Install it first, from
+wherever you bought it: your Private Packagist repository, or the Adobe Commerce Marketplace with your
+Marketplace access keys. Without that, `composer require` stops because it cannot find the package.
 
 ```bash
 composer require bluefairy/module-free-gift-hyva
 ```
 
-The core module it extends, `bluefairy/module-free-gift` (`^1.2`), is a paid extension. Install it
-from wherever you bought it: your Private Packagist repository, or the Adobe Commerce Marketplace
-with your Marketplace access keys. Composer will tell you if it is not reachable.
-
-### 2. Enable the module
+### 2. Enable both modules
 
 ```bash
-php bin/magento module:enable BlueFairy_FreeGiftHyva
+php bin/magento module:enable BlueFairy_FreeGift BlueFairy_FreeGiftHyva
 ```
 
 ### 3. Run setup and compile
