@@ -31,7 +31,9 @@ const LABELS = {
 /** Run the registered inline script that has this component and return what it gave Alpine.data(). */
 function load(template, component, extra = {}) {
     const html = fs.readFileSync(path.join(TEMPLATES, template), 'utf8');
-    const scripts = html.matchAll(/\n<script>\n([\s\S]*?)\n<\/script>\n<\?php \$hyvaCsp->registerInlineScript\(\) \?>/g);
+    const scripts = html.matchAll(
+        /\n<script>\n([\s\S]*?)\n<\/script>\n<\?php \$hyvaCsp->registerInlineScript\(\) \?>/g
+    );
     const script = Array.from(scripts, (match) => match[1]).find((text) => text.includes(`'${component}'`));
     assert.ok(script, `${template}: no registered inline script with ${component}`);
     const source = script.replace(/<\?=\s*\/\* @noEscape \*\/\s*\$popupLabels\s*\?>/, JSON.stringify(LABELS));

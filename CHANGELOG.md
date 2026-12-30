@@ -32,6 +32,9 @@ where the scripts are now.
 
 ### Development only
 
+- Tests check that the cart page has the three scripts outside the part Hyvä replaces, that they are there
+  when no rule is met, that nothing is printed with *Enable Free Gift* at No, and that two countdowns on a page
+  register their script once.
 - One test read this package's requirements from a folder with its old name, and failed in every other
   checkout. It reads the package's own file now.
 - **A release whose code is exactly what already passed on the test server is accepted without a
