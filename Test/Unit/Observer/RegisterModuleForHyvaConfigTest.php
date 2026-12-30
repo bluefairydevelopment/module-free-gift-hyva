@@ -15,7 +15,7 @@ use Magento\Framework\Event\Observer;
 use PHPUnit\Framework\TestCase;
 
 /**
- * THE ONLY PHP CLASS THIS PACKAGE SHIPS, AND IT HAD NO TEST.
+ * THIS CLASS HAD NO TEST.
  *
  * FreeGiftHyva shipped zero tests until 2026-09-19; the two added then read layout
  * files off disk, so this observer - the thing that makes Hyvä's Tailwind build see

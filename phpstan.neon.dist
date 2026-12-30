@@ -18,12 +18,12 @@ parameters:
     phpVersion: 80300
     level: 5
     paths:
-        # Every PHP file this package ships. There is no Block/, Model/ or Plugin/
-        # directory: the components are Alpine.js in templates, and the only class is
-        # the observer that registers the module with Hyva's config generator. phpstan
+        # Every PHP file this package ships. There is no Block/ or Model/ directory: the
+        # components are Alpine.js in templates. phpstan
         # REFUSES to run on a path that is not there rather than skipping it, so this
         # list has to follow a deletion.
         - Observer
+        - Plugin
         - registration.php
     excludePaths:
         # Shipped code only. Unit tests are PHPUnit's concern, and mocks defeat static typing.

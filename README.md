@@ -126,7 +126,8 @@ Styling: a grey track (`bg-gray-200`) with a **blue** fill (`bg-blue-600`) that 
 
 ### Countdown Timer (`freeGiftCountdown`)
 
-**Template:** `view/frontend/templates/widget/countdown.phtml` (block `BlueFairy\FreeGift\Block\Widget\Countdown`)
+**Template:** `view/frontend/templates/widget/countdown.phtml` (block `BlueFairy\FreeGift\Block\Widget\Countdown`; on the cart page, and wherever you place
+the widget *Free Gift Countdown Timer*)
 
 - **Server-rendered end** — the block renders the end timestamp into the component: the end (23:59:59) of the rule's Countdown End Date when it is set, otherwise of its To Date, in the store's time zone (`Model/Timer/CountdownProvider`; see the core README's *Countdown End Date* row). A page with the timer carries the countdown cache tag, so a rule change purges it from the full-page cache (core README, *Full-Page Cache*).
 - **Ticks every second** (`setInterval`), showing days, hours, minutes and seconds; plain JavaScript, no library.
@@ -146,22 +147,20 @@ each in an inline flex wrapper. No JavaScript.
 
 ## Template Override
 
-Besides the layouts, `etc/frontend/di.xml` sets the countdown block's default template:
+In a store view with a Hyvä theme, every Free Gift countdown uses this package's Alpine.js template: the one on the cart
+page, a widget you put into a CMS page or block, and a widget you made under **Content > Widgets**. You do not choose a
+template for it. A store view with a Luma theme keeps the Luma countdown, so one installation can serve both.
 
-```xml
-<type name="BlueFairy\FreeGift\Block\Widget\Countdown">
-    <arguments>
-        <argument name="data" xsi:type="array">
-            <item name="template" xsi:type="string">BlueFairy_FreeGiftHyva::widget/countdown.phtml</item>
-        </argument>
-    </arguments>
-</type>
-```
+A template you chose yourself stays:
 
-This is frontend-area configuration, not tied to a theme: while `BlueFairy_FreeGiftHyva` is enabled,
-**every** countdown on the storefront - a Countdown widget placed in a CMS page, in any store view,
-Luma ones included - renders the Alpine.js template, which needs Alpine. On an installation that
-serves Luma and Hyvä store views side by side, a Countdown widget on a Luma page will not run.
+- one you set for the block in layout XML, or in the widget code (`template="..."`);
+- your theme's own copy of the Luma countdown,
+  `app/design/frontend/YourVendor/YourTheme/BlueFairy_FreeGift/templates/widget/countdown.phtml`. Its script does not run
+  under Hyvä's strict Content Security Policy. Copy this package's template instead, to
+  `app/design/frontend/YourVendor/YourTheme/BlueFairy_FreeGiftHyva/templates/widget/countdown.phtml`.
+
+For developers: the plugin `Plugin/Block/Widget/HyvaCountdownTemplate`, declared in `etc/frontend/di.xml`, replaces the
+countdown block's default template when Hyvä says that the current theme is a Hyvä one.
 
 ---
 
@@ -225,7 +224,7 @@ To extend or customize the Alpine.js behavior:
 
 **Solution:**
 1. Verify Alpine.js is loaded — open browser DevTools (F12) and check that `window.Alpine` is defined.
-2. Check the page is rendered by a Hyvä theme: the components are added only on the `hyva_checkout_cart_index` (cart) and `hyva_catalog_product_view` (product) handles. The templates are rendered on the server; they are not in `pub/static`.
+2. Check the page is rendered by a Hyvä theme: the gift popup and the progress bar are added only on the `hyva_checkout_cart_index` (cart) handle, and the badge on `hyva_catalog_product_view` (product). A countdown can also be a widget on any page. The templates are rendered on the server; they are not in `pub/static`.
 3. Hard-refresh the page (Ctrl+Shift+R or Cmd+Shift+R).
 4. Ensure the rule's Scenario is "Customer Selects Gift" and the rule conditions match the current cart.
 

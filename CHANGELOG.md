@@ -14,6 +14,11 @@
   until the page was reloaded, with every Hyvä theme.
 - **The countdown leaves nothing behind when the cart is updated.** Each update used to leave a
   listener on the page.
+- **A Countdown widget you place yourself runs on Hyvä.** The widget *Free Gift Countdown Timer*, in a CMS
+  page or under **Content > Widgets**, showed the Luma countdown in a Hyvä store. With Hyvä's strict Content
+  Security Policy it stood still at zero. It now shows the Hyvä countdown and runs. You do not have to
+  change your widgets. A store view with a Luma theme keeps the Luma countdown, and a template you chose
+  yourself stays: the README says which under *Template Override*. That section was wrong before.
 
 After the update, run steps 3 and 5 of the installation in the README, as after any update. You do not need to
 rebuild your theme's stylesheet: no style has changed. If your theme has its own copy of
@@ -35,6 +40,8 @@ where the scripts are now.
 - Tests check that the cart page has the three scripts outside the part Hyvä replaces, that they are there
   when no rule is met, that nothing is printed with *Enable Free Gift* at No, and that two countdowns on a page
   register their script once.
+- Tests check which template a countdown gets: in a Hyvä theme, in a Luma theme, with a template of its own, and with
+  a theme's copy of the default one.
 - One test read this package's requirements from a folder with its old name, and failed in every other
   checkout. It reads the package's own file now.
 - **A release whose code is exactly what already passed on the test server is accepted without a
