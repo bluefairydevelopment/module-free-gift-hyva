@@ -93,6 +93,7 @@ where the scripts are now, and why to make a new copy.
 
 ### Development only
 
+- Lines in the layout of the cart page for a product badge, and an empty `etc/di.xml`, are gone. Neither did anything.
 - A test draws the templates as a theme without Hyvä does. Others check that the layout changes only blocks that the core module
   has on that page, that the popup has no text that nothing uses, and that no command of the README takes the styles off a live store.
 - A test draws the product badge with a text and with an image.

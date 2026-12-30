@@ -18,8 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Hyvä gives $hyvaCsp to the templates of a Hyvä theme only. A merchant can name one of these templates in a widget on a
- * page that a Luma theme shows too, and an error in a template stops the whole page (M2MAP-1273).
+ * Hyvä gives $hyvaCsp to the templates of a Hyvä theme only. A merchant can name one of these templates in a widget
+ * on a page that a Luma theme shows too, and an error in a template stops the whole page (M2MAP-1273).
  *
  * @coversNothing
  */
