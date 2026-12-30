@@ -691,7 +691,11 @@ test('popup: a refused add says why in the words of the server, on every status'
     const answers = [
         [200, { success: false, added: 0, error: 'Nothing was added.' }, 'Nothing was added.'],
         [200, { success: true, added: 0 }, LABELS.addFailed],
-        [400, { error: 'You already have all the free gifts of this offer.' }, 'You already have all the free gifts of this offer.'],
+        [
+            400,
+            { error: 'You already have all the free gifts of this offer.' },
+            'You already have all the free gifts of this offer.'
+        ],
         [429, { error: 'Please wait a minute.' }, 'Please wait a minute.'],
         [500, { error: 'It did not work.' }, 'It did not work.'],
         [500, { added: 1 }, LABELS.addFailed],
