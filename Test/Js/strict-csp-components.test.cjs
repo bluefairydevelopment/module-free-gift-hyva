@@ -44,7 +44,8 @@ function load(template, component, extra = {}) {
             dispatchEvent() {},
             ...extra.window
         },
-        document: {
+        // The test's own object and not a copy: a test moves its activeElement later, and the script has to see that.
+        document: Object.assign(extra.document || {}, {
             addEventListener() {},
             removeEventListener() {},
             querySelector: () => null,
@@ -52,7 +53,7 @@ function load(template, component, extra = {}) {
             body: { style: {} },
             activeElement: null,
             ...extra.document
-        },
+        }),
         Alpine: {
             data: (name, fn) => {
                 assert.ok(!registered[name], `${name} is registered twice`);
