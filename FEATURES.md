@@ -32,11 +32,11 @@ Progress bar component that shows how much more the customer needs to spend to q
 
 **Features:**
 
-- **Animated width transition** — as the customer adds items, the progress bar width animates smoothly using CSS transitions.
+- **Animated width transition** — as the customer adds items, the progress bar width animates smoothly using CSS transitions. It does not move when the customer's system asks for less motion.
 - **Remaining amount message** — displays templated text (e.g., "Spend $50 more to qualify") with the calculated remaining balance.
-- **Qualification state** — the fill is blue while the cart is short of the threshold and turns green, with the met message, once it qualifies.
+- **Qualification state** — the fill is blue while the cart is short of the threshold and turns green once the gift is in the cart or ready to be chosen. When the cart cannot have the gift, for example because it is sold out, the bar says so and stays blue.
 - **Right from the first moment** — the server draws the bar with the cart page, and Hyvä brings a new one after every cart change. No polling, no timer and no request of its own.
-- **Screen reader** — a changed message is read out once.
+- **Screen reader** — a changed message is read out once, and each bar has a name that says which offer it is.
 - **Tailwind styling** — custom background, progress fill, and text colors using Tailwind utilities.
 
 ---

@@ -34,6 +34,9 @@
 @source inline("border-red-200");
 @source inline("text-red-700");
 
+/* The bar does not move for a shopper whose system asks for less motion. */
+@source inline("motion-reduce:transition-none");
+
 /* Modal chrome. The overlay's translucency and the dialog's full-bleed
  * positioning are correctness, not decoration: without them the shopper
  * cannot see or click the cart underneath. */

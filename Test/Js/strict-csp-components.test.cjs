@@ -251,10 +251,10 @@ test('progress bar: a change is announced once, and the start of the page is not
 test('progress bar: per-bar methods read the x-for bar', () => {
     const c = barPage().component([], 1000);
     const met = scope(c, {
-        bar: { is_met: true, message: 'Spend $10 more', message_met: 'You got it', percentage: 140 }
+        bar: { is_met: true, state: 'added', message: 'Spend $10 more', message_met: 'You got it', percentage: 140 }
     });
     const open = scope(c, {
-        bar: { is_met: false, message: 'Spend $10 more', message_met: 'You got it', percentage: 40 }
+        bar: { is_met: false, state: 'below', message: 'Spend $10 more', message_met: 'You got it', percentage: 40 }
     });
     assert.equal(met.barClass(), 'bg-green-50 border-green-200');
     assert.equal(open.barClass(), 'bg-gray-50 border-gray-200');
@@ -269,6 +269,33 @@ test('progress bar: per-bar methods read the x-for bar', () => {
     assert.equal(met.fillStyle(), 'width: 100%;');
     assert.equal(open.fillStyle(), 'width: 40%;');
     assert.equal(scope(c, { bar: { percentage: 'x' } }).fillStyle(), 'width: 0%;');
+});
+
+test('progress bar: green is for a gift, and a reached threshold can be without one', () => {
+    const c = barPage().component([], 1000);
+    const look = (state) => {
+        const drawn = scope(c, { bar: { is_met: state !== 'below', state, percentage: 100 } });
+        return [drawn.barClass(), drawn.messageClass(), drawn.fillClass()].join(' ');
+    };
+    const green = 'bg-green-50 border-green-200 text-green-700 bg-green-600';
+    const plainLook = 'bg-gray-50 border-gray-200 text-gray-800 bg-blue-600';
+    assert.equal(look('added'), green);
+    assert.equal(look('choose'), green);
+    assert.equal(look('below'), plainLook);
+    assert.equal(look('needs_product'), plainLook);
+    assert.equal(look('unavailable'), plainLook);
+});
+
+test('progress bar: each new state of the gift is announced once, for its own bar only', () => {
+    const { announcer, component } = barPage();
+    const met = (text) => ({ ...bar('', 4), is_met: true, message: text, message_met: text });
+    const other = bar('Spend $90 more', 5);
+    component([bar('Spend $10 more'), other], 1000);
+    ['Choose it', 'Added', 'Added', 'Choose it', 'Not available'].forEach((text, step) => {
+        const next = component([met(text), other], 1010 + step);
+        next.onPrivateContent(sections({ bars: [met(text), other], data_id: 1010 + step }));
+    });
+    assert.deepEqual(announcer.said, ['Choose it', 'Added', 'Choose it', 'Not available']);
 });
 
 // ---------------------------------------------------------------- gift popup

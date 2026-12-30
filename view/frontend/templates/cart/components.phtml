@@ -436,6 +436,11 @@ $popupLabels = json_encode(
             return String((bar.is_met ? bar.message_met : bar.message) || '');
         }
 
+        // Green is for a gift in the cart or ready to be chosen. A reached threshold can be without one.
+        function hasGift(bar) {
+            return bar.state === 'added' || bar.state === 'choose';
+        }
+
         // Read out what changed. The bars a page starts with are read with the page, so they are not read out.
         function announce(bars) {
             var announcer = document.getElementById('freegift-announcements');
@@ -486,7 +491,7 @@ $popupLabels = json_encode(
 
                 // Per-bar values for the x-for below; `this.bar` is the loop's current bar.
                 barClass: function () {
-                    return this.bar.is_met ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200';
+                    return hasGift(this.bar) ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200';
                 },
 
                 barIsMet: function () {
@@ -494,7 +499,7 @@ $popupLabels = json_encode(
                 },
 
                 messageClass: function () {
-                    return this.bar.is_met ? 'text-green-700' : 'text-gray-800';
+                    return hasGift(this.bar) ? 'text-green-700' : 'text-gray-800';
                 },
 
                 barMessage: function () {
@@ -502,7 +507,7 @@ $popupLabels = json_encode(
                 },
 
                 fillClass: function () {
-                    return this.bar.is_met ? 'bg-green-600' : 'bg-blue-600';
+                    return hasGift(this.bar) ? 'bg-green-600' : 'bg-blue-600';
                 },
 
                 fillStyle: function () {

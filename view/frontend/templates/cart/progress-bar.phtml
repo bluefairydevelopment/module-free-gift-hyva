@@ -13,7 +13,8 @@
  * earlier page: the component leaves out what was made before this one.
  *
  * The CSS transition on the fill width provides a smooth animation whenever
- * the progress changes — no additional animation library required.
+ * the progress changes — no additional animation library required. It does not move for a
+ * shopper whose system asks for less motion.
  *
  * @var \Magento\Framework\View\Element\Template $block
  * @var \Magento\Framework\Escaper $escaper
@@ -60,9 +61,10 @@ $sectionKey = 'bluefairy_freegift_bars';
         <?php foreach ($bars as $bar): ?>
             <?php
             $isMet = (bool) $bar['is_met'];
-            $barClass = $isMet ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200';
-            $messageClass = $isMet ? 'text-green-700' : 'text-gray-800';
-            $fillClass = $isMet ? 'bg-green-600' : 'bg-blue-600';
+            $hasGift = in_array($bar['state'], ['added', 'choose'], true);
+            $barClass = $hasGift ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200';
+            $messageClass = $hasGift ? 'text-green-700' : 'text-gray-800';
+            $fillClass = $hasGift ? 'bg-green-600' : 'bg-blue-600';
             ?>
         <div class="freegift-progress-bar mb-4 p-4 rounded-lg border <?= $escaper->escapeHtmlAttr($barClass) ?>">
 
@@ -75,9 +77,9 @@ $sectionKey = 'bluefairy_freegift_bars';
                  aria-valuenow="<?= (int) $bar['percentage'] ?>"
                  aria-valuemin="0"
                  aria-valuemax="100"
-                 aria-label="<?= $escaper->escapeHtmlAttr(__('Free gift progress')) ?>">
-                <div class="h-full rounded-full transition-all duration-500 ease-in-out <?=
-                    $escaper->escapeHtmlAttr($fillClass) ?>"
+                 aria-label="<?= $escaper->escapeHtmlAttr((string) $bar['label']) ?>">
+                <div class="h-full rounded-full transition-all duration-500 ease-in-out motion-reduce:transition-none<?=
+                    $escaper->escapeHtmlAttr(' ' . $fillClass) ?>"
                      style="width: <?= (int) max(0, min(100, (int) $bar['percentage'])) ?>%;"></div>
             </div>
         </div>
@@ -89,7 +91,8 @@ $sectionKey = 'bluefairy_freegift_bars';
         <div class="freegift-progress-bar mb-4 p-4 rounded-lg border"
              :class="barClass"
              :data-rule-id="bar.rule_id"
-             :data-is-met="barIsMet">
+             :data-is-met="barIsMet"
+             :data-state="bar.state">
 
             <p class="text-sm font-semibold mb-2"
                :class="messageClass"
@@ -100,8 +103,8 @@ $sectionKey = 'bluefairy_freegift_bars';
                  :aria-valuenow="bar.percentage"
                  aria-valuemin="0"
                  aria-valuemax="100"
-                 aria-label="<?= $escaper->escapeHtmlAttr(__('Free gift progress')) ?>">
-                <div class="h-full rounded-full transition-all duration-500 ease-in-out"
+                 :aria-label="bar.label">
+                <div class="h-full rounded-full transition-all duration-500 ease-in-out motion-reduce:transition-none"
                      :class="fillClass"
                      :style="fillStyle"></div>
             </div>

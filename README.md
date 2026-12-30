@@ -120,10 +120,10 @@ How close the cart is to each applicable rule's threshold.
 - **Updates on `private-content-loaded`**, the event with which Hyvä hands out the customer sections (section
   `bluefairy_freegift_bars`). Section data that was made before the page is left out: the browser may have kept it from an earlier page, with an old amount.
 - **No request of its own**, and no timer.
-- **Accessibility**: a change of the message is read out by a screen reader, once. The message a page starts with is not.
-- **Message**: the rule's progress-bar message with the remaining amount, or the met message.
+- **Accessibility**: a change of the message is read out by a screen reader, once. The message a page starts with is not. Each bar has a name of its own that says which offer it is, for example "Free gift when you spend $50.00". Its width does not move for a shopper whose system asks for less motion.
+- **Message**: the rule's progress-bar message with the remaining amount. When the threshold is met it says what became of the gift: it is in the cart, it can be chosen, or the cart cannot have it. The README of the core module lists the texts under *Cart Progress Bar*.
 
-Styling: a grey track (`bg-gray-200`) with a **blue** fill (`bg-blue-600`) that turns **green** (`bg-green-600`) when the threshold is met, its width animated (`transition-all duration-500`); the panel is grey, green when met.
+Styling: a grey track (`bg-gray-200`) with a **blue** fill (`bg-blue-600`) that turns **green** (`bg-green-600`) when the gift is in the cart or ready to be chosen, its width animated (`transition-all duration-500 motion-reduce:transition-none`); the panel is grey, and turns green with the fill.
 
 ### Countdown Timer (`freeGiftCountdown`)
 
@@ -177,7 +177,7 @@ countdown block's default template when Hyvä says that the current theme is a H
 All components use Tailwind CSS classes. You can customize colors, spacing, and typography by overriding template files: copy a component template to your custom theme and modify the Tailwind class names.
 
 Example: change the progress bar's fill from blue to indigo:
-- Locate `is_met ? 'bg-green-600' : 'bg-blue-600'` in `cart/components.phtml`, and `$isMet ? 'bg-green-600' : 'bg-blue-600'` in `cart/progress-bar.phtml`.
+- Locate `hasGift(this.bar) ? 'bg-green-600' : 'bg-blue-600'` in `cart/components.phtml`, and `$hasGift ? 'bg-green-600' : 'bg-blue-600'` in `cart/progress-bar.phtml`.
 - In both, replace `bg-blue-600` with `bg-indigo-600` (a class new to your build needs the Tailwind build re-run; this module registers its templates with Hyvä's config generator, `Observer/RegisterModuleForHyvaConfig`).
 
 ### Alpine.js Component Extension

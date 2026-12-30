@@ -32,6 +32,8 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
             'is_met' => false,
             'message' => 'Spend "$10" more',
             'message_met' => 'Got it',
+            'state' => 'below',
+            'label' => 'Free gift from "$50"',
         ],
         9 => [
             'rule_id' => 9,
@@ -39,6 +41,8 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
             'is_met' => true,
             'message' => 'Spend $0 more',
             'message_met' => 'You got it',
+            'state' => 'added',
+            'label' => 'Free gift from $20',
         ],
     ];
 
@@ -75,6 +79,56 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
         self::assertStringNotContainsString('Spend $0 more', $drawn);
         self::assertStringContainsString('width: 40%;', $drawn);
         self::assertStringContainsString('width: 100%;', $drawn);
+        self::assertStringContainsString('aria-label="Free gift from &quot;$50&quot;"', $drawn);
+        self::assertStringContainsString('aria-label="Free gift from $20"', $drawn);
+        self::assertStringContainsString(':aria-label="bar.label"', $html);
+    }
+
+    /**
+     * Green says that there is a gift. A cart that reached the threshold can be without one.
+     */
+    public function testTheBarIsGreenOnlyWithAGift(): void
+    {
+        $green = [];
+        foreach (['below', 'added', 'choose', 'needs_product', 'unavailable'] as $state) {
+            $bar = ['is_met' => $state !== 'below', 'state' => $state] + self::BARS[4];
+            [$drawn] = explode('<template', $this->render('cart/progress-bar.phtml', $this->bars([4 => $bar])));
+            $green[$state] = [
+                substr_count($drawn, 'bg-green-50 border-green-200'),
+                substr_count($drawn, 'text-green-700'),
+                substr_count($drawn, 'bg-green-600'),
+            ];
+        }
+
+        $none = [0, 0, 0];
+        $all = [1, 1, 1];
+        self::assertSame(
+            ['below' => $none, 'added' => $all, 'choose' => $all, 'needs_product' => $none, 'unavailable' => $none],
+            $green
+        );
+    }
+
+    /**
+     * The width of both copies is animated, and not for a shopper whose system asks for less motion.
+     */
+    public function testTheWidthDoesNotMoveForAShopperWhoAsksForLessMotion(): void
+    {
+        $animated = array_filter(
+            self::classesIn($this->render('cart/progress-bar.phtml', $this->bars([4 => self::BARS[4]]))),
+            static fn (string $classes): bool => str_contains($classes, 'transition-all')
+        );
+
+        self::assertCount(2, $animated, 'the copy of the server, and the template of the component');
+        foreach ($animated as $classes) {
+            self::assertStringContainsString('motion-reduce:transition-none', $classes);
+        }
+        foreach (['module.css', 'tailwind.config.js'] as $config) {
+            self::assertStringContainsString(
+                'motion-reduce:transition-none',
+                (string) file_get_contents(self::VIEW . 'tailwind/' . $config),
+                $config
+            );
+        }
     }
 
     /**

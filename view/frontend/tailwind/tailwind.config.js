@@ -20,6 +20,7 @@ module.exports = {
         'bg-red-50',
         'border-red-200',
         'text-red-700',
+        'motion-reduce:transition-none',
         'bg-black/50',
         'inset-0',
         'z-50'

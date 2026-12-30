@@ -12,6 +12,11 @@
 - **The progress bar stays after an add and shows no old amount.** After a gift was added, or a quantity changed, the bar
   was gone for a moment. After a page load it could show the amount from before the last change. Now the server draws
   the bar with the cart, and the page does not move when its script starts.
+- **The progress bar says what is true about the gift.** With the threshold met it said that the gift was added, or that it
+  could be chosen, also when the gift was sold out or not possible for the cart. It now looks at the gifts in the cart. When
+  the cart cannot have the gift, the bar says that and is not green.
+- **Each progress bar has a name of its own for a screen reader**, and its width does not move for a shopper whose system asks
+  for less motion.
 - **After an add the gift is in the cart and the totals are right.** The browser now loads the cart page, as Hyvä does when a
   shopper removes an item. The page did not always renew itself before. The popup says
   "added" only when a gift was added, and how many when it was not all of them.
