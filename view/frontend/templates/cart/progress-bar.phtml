@@ -15,6 +15,9 @@
  * When new section data changes a bar that is on the page, a CSS transition moves its width. A bar that comes with a
  * new cart has its width at once. Nothing moves for a shopper whose system asks for less motion.
  *
+ * A Windows contrast theme takes background colours away and draws outlines and borders in its own colours. The outline of
+ * the track and the borders of the fill are transparent, so that only such a theme shows them.
+ *
  * @var \Magento\Framework\View\Element\Template $block
  * @var \Magento\Framework\Escaper $escaper
  * @var \BlueFairy\FreeGift\ViewModel\Cart\ProgressBar $viewModel
@@ -66,13 +69,15 @@ $sectionKey = 'bluefairy_freegift_bars';
                 $escaper->escapeHtml((string) ($isMet ? $bar['message_met'] : $bar['message']))
             ?></p>
 
-            <div class="relative w-full h-2.5 bg-gray-200 rounded-full overflow-hidden"
+            <div class="relative w-full h-2.5 bg-gray-200 rounded-full overflow-hidden
+                        outline outline-1 outline-transparent"
                  role="progressbar"
                  aria-valuenow="<?= (int) $bar['percentage'] ?>"
                  aria-valuemin="0"
                  aria-valuemax="100"
                  aria-label="<?= $escaper->escapeHtmlAttr((string) $bar['label']) ?>">
-                <div class="h-full rounded-full transition-all duration-500 ease-in-out motion-reduce:transition-none<?=
+                <div class="h-full rounded-full border-y-4 border-transparent
+                            transition-all duration-500 ease-in-out motion-reduce:transition-none<?=
                     $escaper->escapeHtmlAttr(' ' . $fillClass) ?>"
                      style="width: <?= (int) max(0, min(100, (int) $bar['percentage'])) ?>%;"></div>
             </div>
@@ -92,13 +97,15 @@ $sectionKey = 'bluefairy_freegift_bars';
                :class="messageClass"
                x-text="barMessage"></p>
 
-            <div class="relative w-full h-2.5 bg-gray-200 rounded-full overflow-hidden"
+            <div class="relative w-full h-2.5 bg-gray-200 rounded-full overflow-hidden
+                        outline outline-1 outline-transparent"
                  role="progressbar"
                  :aria-valuenow="bar.percentage"
                  aria-valuemin="0"
                  aria-valuemax="100"
                  :aria-label="bar.label">
-                <div class="h-full rounded-full transition-all duration-500 ease-in-out motion-reduce:transition-none"
+                <div class="h-full rounded-full border-y-4 border-transparent
+                            transition-all duration-500 ease-in-out motion-reduce:transition-none"
                      :class="fillClass"
                      :style="fillStyle"></div>
             </div>

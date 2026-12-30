@@ -10,8 +10,9 @@
  * property or a method of the freeGiftCountdown component (widget/countdown-component.phtml). The cart
  * page has that component already: its layout sets component_on_page.
  *
- * For a screen reader: role="timer" gives the time a name and is not read out when it changes. The end is written into
- * an element with role="status", which is there and empty from the start, so it is read out once.
+ * For a screen reader: role="timer" gives the time a name and is not read out when it changes. The name is the heading,
+ * so that two countdowns can be told apart. The end is written into an element with role="status", which is there and
+ * empty from the start, so it is read out once.
  */
 
 // Only the templates of a Hyvä theme have $hyvaCsp. A widget can name this template on a page that a Luma theme
@@ -48,7 +49,7 @@ $label = $block->getLabel();
     <div x-show="isRunning"
          x-text="timeLeft"
          role="timer"
-         aria-label="<?= $escaper->escapeHtmlAttr(__('Free gift countdown')) ?>"
+         aria-label="<?= $escaper->escapeHtmlAttr($label !== '' ? $label : (string) __('Free gift countdown')) ?>"
          class="text-lg font-bold tabular-nums">&nbsp;</div>
 
     <div x-text="endedText"

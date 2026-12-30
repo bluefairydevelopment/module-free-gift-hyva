@@ -56,6 +56,42 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
         self::assertStringContainsString('data-cart-url="https://store.invalid/checkout/cart/"', $html);
     }
 
+    /**
+     * "Add to Cart" and "Size" say nothing about the gift, so a screen reader gets its name with them.
+     */
+    public function testEachGiftIsAGroupWithItsName(): void
+    {
+        $html = $this->render('cart/gift-popup.phtml', $this->popup([12 => true]));
+
+        self::assertMatchesRegularExpression(
+            '/<div class="freegift-popup-item [^>]*role="group"\s+:aria-labelledby="gift\.nameId"/',
+            $html
+        );
+        self::assertMatchesRegularExpression('/<p :id="gift\.nameId"[^>]*x-text="gift\.name"><\/p>/', $html);
+    }
+
+    /**
+     * A Windows contrast theme takes backgrounds and shadows away. It draws outlines and borders, also transparent ones.
+     */
+    public function testThePopupAndTheBarHaveEdgesInAContrastTheme(): void
+    {
+        $popup = self::classesIn($this->render('cart/gift-popup.phtml', $this->popup([12 => true])));
+        $bar = self::classesIn($this->render('cart/progress-bar.phtml', $this->bars([4 => self::BARS[4]])));
+        $having = static fn (array $all, string $class): array => array_values(
+            array_filter($all, static fn (string $classes): bool => str_contains($classes, $class))
+        );
+
+        $edges = [
+            'the popup' => [$having($popup, 'shadow-2xl'), 1, 'outline outline-1 outline-transparent'],
+            'the track' => [$having($bar, 'bg-gray-200'), 2, 'outline outline-1 outline-transparent'],
+            'the fill' => [$having($bar, 'transition-all'), 2, 'border-y-4 border-transparent'],
+        ];
+        foreach ($edges as $part => [$found, $count, $edge]) {
+            self::assertCount($count, $found, $part);
+            self::assertCount($count, $having($found, $edge), $part);
+        }
+    }
+
     public function testNothingIsPrintedWithoutAGiftToChoose(): void
     {
         self::assertSame('', trim($this->render('cart/gift-popup.phtml', $this->popup([12 => false]))));

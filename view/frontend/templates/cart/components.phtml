@@ -168,6 +168,7 @@ $popupLabels = json_encode(
         function prepareGift(ruleId, gift, index) {
             var prepared = {
                 sku: gift.sku,
+                nameId: ['freegift', ruleId, index, 'name'].join('-'),
                 name: gift.name || gift.sku,
                 description: gift.description || '',
                 imageUrl: /^https?:\/\//i.test(gift.image_url) ? gift.image_url : '',
@@ -223,6 +224,7 @@ $popupLabels = json_encode(
                 canRetry: false,
                 statusMessage: '',
                 statusKind: 'info',
+                incompleteSku: '',
                 keydownHandler: null,
 
                 init: function () {
@@ -252,13 +254,16 @@ $popupLabels = json_encode(
 
                 titleId: function () { return 'freegift-dialog-title-' + this.ruleId; },
 
+                // Run a task when the last change is on the page.
+                afterRender: function (task) { this.$nextTick(task); },
+
                 openDialog: function () {
                     var self = this;
                     page.openRule = self.ruleId;
                     self.isDialogOpen = true;
                     self.trapFocus();
                     // The dialog is in the page now. Its messages are read out because they come after it.
-                    self.$nextTick(function () {
+                    self.afterRender(function () {
                         if (!self.isDialogOpen) { return; }
                         self.focusOnTitle();
                         if (self.loadedGifts) { self.showGifts(); } else { self.loadGifts(); }
@@ -319,6 +324,13 @@ $popupLabels = json_encode(
                 showStatus: function (text, kind) {
                     this.statusMessage = text;
                     this.statusKind = kind;
+                    this.incompleteSku = '';
+                },
+
+                // The gift the shopper pressed can be far down in the popup, and the message is at its top.
+                scrollToStatus: function () {
+                    var status = this.root.querySelector('[role="status"]');
+                    if (status) { status.scrollIntoView({ block: 'nearest' }); }
                 },
 
                 statusClass: function () {
@@ -370,9 +382,21 @@ $popupLabels = json_encode(
 
                 // The methods below read the x-for's current `gift` and `option`.
                 onOptionChange: function (event) {
-                    this.option.value = event.target.value;
-                    if (this.option.value !== '') { this.option.isMissing = false; }
+                    this.takeChoice(event.target.value);
                     limitChoices(this.gift);
+                },
+
+                takeChoice: function (value) {
+                    this.option.value = value;
+                    if (value !== '') { this.option.isMissing = false; }
+                    // What the message at the top asks for is done, or a part of it.
+                    if (this.incompleteSku === this.gift.sku) { this.nameMissingOptions(this.gift); }
+                },
+
+                nameMissingOptions: function (gift) {
+                    var missing = gift.options.filter(function (option) { return option.isMissing; });
+                    this.showStatus(missing.map(function (option) { return option.error; }).join(' '), 'error');
+                    this.incompleteSku = missing.length > 0 ? gift.sku : '';
                 },
 
                 addThisGift: function () { this.addGift(this.gift); },
@@ -382,8 +406,8 @@ $popupLabels = json_encode(
                     var missing = gift.options.filter(function (option) { return option.value === ''; });
                     missing.forEach(function (option) { option.isMissing = true; });
                     if (missing.length === 0) { return true; }
-                    this.showStatus(missing.map(function (option) { return option.error; }).join(' '), 'error');
-                    this.$nextTick(function () {
+                    this.nameMissingOptions(gift);
+                    this.afterRender(function () {
                         var field = document.getElementById(missing[0].fieldId);
                         if (field) { field.focus(); }
                     });
@@ -411,10 +435,14 @@ $popupLabels = json_encode(
                 },
 
                 handleAdded: function (result) {
+                    var self = this;
                     var isAdded = isSuccess(result) && Number(result.data.added) > 0;
                     var text = isAdded ? result.data.message || '' : errorOf(result) || freeGiftPopupLabels.addFailed;
                     if (this.isDialogOpen) {
                         this.showStatus(text, isAdded ? 'success' : 'error');
+                        this.afterRender(function () {
+                            if (self.isDialogOpen) { self.scrollToStatus(); }
+                        });
                     } else if (!isAdded) {
                         showOnPage(text);
                     }
@@ -436,6 +464,8 @@ $popupLabels = json_encode(
     window.addEventListener('alpine:init', function () {
         // The message of each rule's bar that the shopper has had. Null until the page has shown its first bars.
         var shownMessages = null;
+        // What the hidden text for screen readers says now.
+        var spokenMessages = [];
 
         function messageOf(bar) {
             return String((bar.is_met ? bar.message_met : bar.message) || '');
@@ -457,7 +487,14 @@ $popupLabels = json_encode(
                 if (shownMessages !== null && shownMessages[bar.rule_id] !== message) { changed.push(message); }
             });
             shownMessages = messages;
-            if (announcer && changed.length > 0) { announcer.textContent = changed.join(' '); }
+            // A sentence that no bar says any more can still be found at the end of the page, so it goes too.
+            if (changed.length === 0 && spokenMessages.every(isShown)) { return; }
+            spokenMessages = changed;
+            if (announcer) { announcer.textContent = changed.join(' '); }
+        }
+
+        function isShown(message) {
+            return Object.keys(shownMessages).some(function (ruleId) { return shownMessages[ruleId] === message; });
         }
 
         Alpine.data('freeGiftProgressBar', function () {
@@ -476,6 +513,11 @@ $popupLabels = json_encode(
                     this.showBars(JSON.parse(data.bars || '[]'));
                     // The same bars, drawn by the server. Alpine draws them from here on.
                     if (rendered) { rendered.remove(); }
+                },
+
+                // Hyvä has put a cart without a bar in the place of this one, for example an empty cart.
+                destroy: function () {
+                    if (!document.querySelector('.freegift-progress-bars')) { announce([]); }
                 },
 
                 showBars: function (bars) {

@@ -298,8 +298,12 @@ function barPage() {
     const announcer = { said: [] };
     Object.defineProperty(announcer, 'textContent', { set: (text) => announcer.said.push(text) });
     const requests = [];
+    const page = { hasBars: true };
     const { freeGiftProgressBar } = load('cart/components.phtml', 'freeGiftProgressBar', {
-        document: { getElementById: (id) => (id === 'freegift-announcements' ? announcer : null) },
+        document: {
+            getElementById: (id) => (id === 'freegift-announcements' ? announcer : null),
+            querySelector: (selector) => (page.hasBars && selector === '.freegift-progress-bars' ? {} : null)
+        },
         fetch: (url) => {
             requests.push(url);
             return new Promise(() => {});
@@ -317,7 +321,7 @@ function barPage() {
         c.rendered = rendered;
         return c;
     };
-    return { announcer, requests, component };
+    return Object.assign(page, { announcer, requests, component });
 }
 
 function bar(message, ruleId = 4) {
@@ -420,6 +424,28 @@ test('progress bar: each new state of the gift is announced once, for its own ba
     assert.deepEqual(announcer.said, ['Choose it', 'Added', 'Choose it', 'Not available']);
 });
 
+test('progress bar: a sentence that no bar says any more leaves the hidden text for screen readers', () => {
+    const { announcer, component } = barPage();
+    const c = component([bar('Spend $10 more'), bar('Spend $90 more', 5)], 1000);
+    c.onPrivateContent(sections({ bars: [bar('Spend $5 more'), bar('Spend $90 more', 5)], data_id: 1001 }));
+    c.onPrivateContent(sections({ bars: [bar('Spend $5 more')], data_id: 1002 }));
+    assert.deepEqual(announcer.said, ['Spend $5 more'], 'the other bar went, and this one still says it');
+    c.onPrivateContent(sections({ bars: [], data_id: 1003 }));
+    c.onPrivateContent(sections({ bars: [], data_id: 1004 }));
+    assert.deepEqual(announcer.said, ['Spend $5 more', '']);
+});
+
+test('progress bar: the hidden text goes when the new cart has no bars, and stays when it has', () => {
+    const page = barPage();
+    const c = page.component([bar('Spend $10 more')], 1000);
+    c.onPrivateContent(sections({ bars: [bar('Spend $5 more')], data_id: 1001 }));
+    c.destroy();
+    assert.deepEqual(page.announcer.said, ['Spend $5 more']);
+    page.hasBars = false;
+    c.destroy();
+    assert.deepEqual(page.announcer.said, ['Spend $5 more', '']);
+});
+
 // ---------------------------------------------------------------- gift popup
 
 const CART_URL = 'https://store.invalid/checkout/cart/';
@@ -517,8 +543,16 @@ function popupPage(options = {}) {
             cartUrl: CART_URL,
             formKey: 'fk123'
         });
+        page.status = { scrolled: [], scrollIntoView: (how) => page.status.scrolled.push(plain(how)) };
+        page.trigger = { marks: [], setAttribute: (name) => page.trigger.marks.push(name) };
         c.$el.querySelector = (selector) =>
-            selector === '[data-freegift-trigger]' ? element(`trigger ${ruleId}`) : page.dialog || null;
+            ({
+                '[data-freegift-trigger]': element(`trigger ${ruleId}`),
+                '[role="status"]': page.status,
+                button: page.trigger
+            })[selector] ||
+            page.dialog ||
+            null;
         c.$nextTick = (fn) => fn();
         c.init();
         return c;
@@ -653,6 +687,7 @@ test('popup: a missing option is named at its field, in the message, and gets th
     assert.equal(page.focus, size.fieldId);
     choose(c, 1, '7');
     assert.equal(size.isMissing, false);
+    assert.equal(c.statusMessage, '', 'the message at the top goes with the one at the field');
     add(c);
     assert.deepEqual(page.sent[1].fields, {
         form_key: 'fk123',
@@ -663,6 +698,39 @@ test('popup: a missing option is named at its field, in the message, and gets th
         'selected_options[93]': '50',
         'selected_options[141]': '7'
     });
+});
+
+test('popup: the message at the top names only what is still missing', async () => {
+    const page = popupPage();
+    const c = await page.opened(12, [TEE, MUG, { ...TEE, sku: 'OTHER' }]);
+    const both = 'Please choose an option for "Color". Please choose an option for "Size".';
+    add(c);
+    assert.equal(c.statusMessage, both);
+    const other = c.gifts[2];
+    scope(c, { gift: other, option: other.options[0] }).onOptionChange({ target: { value: '50' } });
+    assert.equal(c.statusMessage, both, 'a choice for another gift');
+    choose(c, 0, '');
+    assert.equal(c.statusMessage, both, 'nothing chosen');
+    choose(c, 0, '50');
+    assert.equal(c.statusMessage, 'Please choose an option for "Size".');
+    assert.equal(c.statusKind, 'error');
+    choose(c, 1, '7');
+    assert.equal(c.statusMessage, '');
+
+    // A message about something else stays.
+    add(c);
+    await page.sent[1].answer(400, { error: 'This offer has ended.' });
+    choose(c, 1, '');
+    choose(c, 1, '7');
+    assert.equal(c.statusMessage, 'This offer has ended.');
+});
+
+test('popup: each gift has a name of its own to point at', async () => {
+    const page = popupPage();
+    const ids = [...(await page.opened(12, [MUG, TEE])).gifts, ...(await page.opened(13, [MUG])).gifts].map(
+        (gift) => gift.nameId
+    );
+    assert.deepEqual(ids, ['freegift-12-0-name', 'freegift-12-1-name', 'freegift-13-0-name']);
 });
 
 test('popup: after an add the cart page loads, and has the focus on its heading', async () => {
@@ -713,6 +781,7 @@ test('popup: a refused add says why in the words of the server, on every status'
         assert.equal(c.statusKind, 'error', name);
         assert.equal(c.isDialogOpen, true, name);
         assert.equal(page.focus, 'Add to Cart', name);
+        assert.deepEqual(page.status.scrolled, [{ block: 'nearest' }], `${name}: the reason is in sight`);
         assert.deepEqual(page.went, [], name);
         add(c);
         assert.equal(page.sent.length, 3, `${name}: it can be tried again`);

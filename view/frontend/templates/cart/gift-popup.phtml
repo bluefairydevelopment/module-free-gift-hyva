@@ -78,7 +78,9 @@ $formKey      = $viewModel->getFormKey();
              :aria-labelledby="titleId"
              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
              @click.self="closeDialog">
-            <div class="relative bg-white rounded-lg shadow-2xl w-full max-w-lg overflow-y-auto"
+            <?php /* The colours of a Windows contrast theme draw the outline. Otherwise nobody sees it. */ ?>
+            <div class="relative bg-white rounded-lg shadow-2xl w-full max-w-lg overflow-y-auto
+                        outline outline-1 outline-transparent"
                  style="max-height: 90vh;">
 
                 <button type="button"
@@ -115,6 +117,8 @@ $formKey      = $viewModel->getFormKey();
                         <template x-for="gift in gifts" :key="gift.sku">
                             <div class="freegift-popup-item flex gap-4 items-start p-3 border
                                         border-gray-100 rounded-lg"
+                                 role="group"
+                                 :aria-labelledby="gift.nameId"
                                  :data-sku="gift.sku">
                                 <template x-if="gift.imageUrl">
                                     <img :src="gift.imageUrl"
@@ -124,7 +128,8 @@ $formKey      = $viewModel->getFormKey();
                                 </template>
 
                                 <div class="flex-1 min-w-0">
-                                    <p class="font-medium text-gray-900 break-words"
+                                    <p :id="gift.nameId"
+                                       class="font-medium text-gray-900 break-words"
                                        x-text="gift.name"></p>
 
                                     <?php /* x-text: the merchant's copy is shown as text, never as markup. */ ?>
