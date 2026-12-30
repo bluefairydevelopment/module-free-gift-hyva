@@ -14,7 +14,8 @@
   the bar with the cart, and the page does not move when its script starts.
 - **The progress bar says what is true about the gift.** With the threshold met it said that the gift was added, or that it
   could be chosen, also when the gift was sold out or not possible for the cart. It now looks at the gifts in the cart. When
-  the cart cannot have the gift, the bar says that and is not green.
+  the cart cannot have the gift, the bar says that and is not green. Where the shopper may choose more than one gift, it stays
+  green after the first and says that another one can be chosen.
 - **Each progress bar has a name of its own for a screen reader**, and its width does not move for a shopper whose system asks
   for less motion.
 - **After an add the gift is in the cart and the totals are right.** The browser now loads the cart page, as Hyvä does when a

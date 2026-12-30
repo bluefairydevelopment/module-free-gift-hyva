@@ -90,7 +90,7 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
     public function testTheBarIsGreenOnlyWithAGift(): void
     {
         $green = [];
-        foreach (['below', 'added', 'choose', 'needs_product', 'unavailable'] as $state) {
+        foreach (['below', 'added', 'choose', 'choose_more', 'needs_product', 'unavailable'] as $state) {
             $bar = ['is_met' => $state !== 'below', 'state' => $state] + self::BARS[4];
             [$drawn] = explode('<template', $this->render('cart/progress-bar.phtml', $this->bars([4 => $bar])));
             $green[$state] = [
@@ -103,7 +103,14 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
         $none = [0, 0, 0];
         $all = [1, 1, 1];
         self::assertSame(
-            ['below' => $none, 'added' => $all, 'choose' => $all, 'needs_product' => $none, 'unavailable' => $none],
+            [
+                'below' => $none,
+                'added' => $all,
+                'choose' => $all,
+                'choose_more' => $all,
+                'needs_product' => $none,
+                'unavailable' => $none,
+            ],
             $green
         );
     }

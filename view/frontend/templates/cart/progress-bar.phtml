@@ -55,7 +55,7 @@ $sectionKey = 'bluefairy_freegift_bars';
         <?php foreach ($bars as $bar): ?>
             <?php
             $isMet = (bool) $bar['is_met'];
-            $hasGift = in_array($bar['state'], ['added', 'choose'], true);
+            $hasGift = in_array($bar['state'], ['added', 'choose', 'choose_more'], true);
             $barClass = $hasGift ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200';
             $messageClass = $hasGift ? 'text-green-700' : 'text-gray-800';
             $fillClass = $hasGift ? 'bg-green-600' : 'bg-blue-600';

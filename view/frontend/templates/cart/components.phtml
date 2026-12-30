@@ -443,7 +443,7 @@ $popupLabels = json_encode(
 
         // Green is for a gift in the cart or ready to be chosen. A reached threshold can be without one.
         function hasGift(bar) {
-            return bar.state === 'added' || bar.state === 'choose';
+            return ['added', 'choose', 'choose_more'].includes(bar.state);
         }
 
         // Read out what changed. The bars a page starts with are read with the page, so they are not read out.

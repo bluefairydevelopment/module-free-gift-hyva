@@ -402,6 +402,7 @@ test('progress bar: green is for a gift, and a reached threshold can be without 
     const plainLook = 'bg-gray-50 border-gray-200 text-gray-800 bg-blue-600';
     assert.equal(look('added'), green);
     assert.equal(look('choose'), green);
+    assert.equal(look('choose_more'), green);
     assert.equal(look('below'), plainLook);
     assert.equal(look('needs_product'), plainLook);
     assert.equal(look('unavailable'), plainLook);
