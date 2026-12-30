@@ -18,17 +18,17 @@ use PHPUnit\Framework\TestCase;
  *
  * Its documentation states what the base package does: the countdown ends at the end of its day in
  * the store's time zone, a page with it carries the countdown cache tag, the Countdown End Date
- * takes precedence over the To Date, and the product badge block is the base's `GiftLabel`. None of
- * that is in a released base (1.0.0, 1.0.1, 1.0.2, 1.1.0): it arrives in the base's next release,
- * 1.2.0. A `^1.0` requirement let a store install this package on 1.0.2 or 1.1.0 and be told, by
- * the README, a countdown behaviour it would not have. The requirement is `^1.2`, and this test
- * reads the base's own tree for each fact so a base that moves one away fails here.
+ * takes precedence over the To Date, and the product badge block is the base's `GiftLabel`. That is
+ * in the base from 1.2.0. The gift popup asks the base which rules have a gift to choose and which
+ * sizes and colours can be bought: that is in the base from 1.2.6, and with an older one the cart
+ * page would stop with an error. So the requirement is `^1.2.6`, and this test reads the base's own
+ * tree for each fact, so a base that moves one away fails here.
  */
 #[CoversNothing]
 class TheBaseRequirementShipsWhatThisPackageDocumentsTest extends TestCase
 {
     /** Base releases without the documented behaviour. */
-    private const WITHOUT = ['1.0.0', '1.0.1', '1.0.2', '1.1.0'];
+    private const WITHOUT = ['1.0.0', '1.0.2', '1.1.0', '1.2.0', '1.2.4', '1.2.5'];
 
     public function testTheBaseRequirementRefusesEveryReleaseWithoutTheDocumentedBehaviour(): void
     {
@@ -37,7 +37,7 @@ class TheBaseRequirementShipsWhatThisPackageDocumentsTest extends TestCase
         foreach (self::WITHOUT as $release) {
             self::assertFalse(Semver::satisfies($release, $constraint), "\"{$constraint}\" admits base {$release}");
         }
-        self::assertTrue(Semver::satisfies('1.2.0', $constraint), "\"{$constraint}\" refuses base 1.2.0");
+        self::assertTrue(Semver::satisfies('1.2.6', $constraint), "\"{$constraint}\" refuses base 1.2.6");
         self::assertFalse(Semver::satisfies('2.0.0', $constraint), "\"{$constraint}\" admits the next major");
     }
 
@@ -60,6 +60,8 @@ class TheBaseRequirementShipsWhatThisPackageDocumentsTest extends TestCase
         $facts = [
             'FreeGift/Block/Product/GiftLabel.php' => 'class GiftLabel',
             'FreeGift/Model/Cache/RulePageTags.php' => 'COUNTDOWN_TAG',
+            'FreeGift/Controller/Cart/GiftPopup.php' => "'combinations'",
+            'FreeGift/ViewModel/Cart/GiftPopup.php' => 'function getRulesWithOffer',
             'FreeGift/Model/Timer/CountdownProvider.php' => 'function toStoreTimestamp',
         ];
         foreach ($facts as $file => $needle) {

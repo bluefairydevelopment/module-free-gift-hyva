@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  * cannot verify its own documentation is a package whose documentation drifts.
  *
  * THE CONTRACT WITH THE CORE. The popup consumes a payload the core's ViewModel and
- * controller produce - `gifts_taken` and `limit_reached`. In the monorepo, one test read
+ * controller produce, for example `offered` and `added`. In the monorepo, one test read
  * both sides out of one tree. Split, each side proves its own half: the core asserts the
  * payload it PRODUCES (TheLimitFlagsComeFromTheViewModelPayload, TheAddEndpointAnswers-
  * WithTheCount, both still in module-free-gift), and this asserts the keys it CONSUMES.
@@ -42,7 +42,7 @@ use PHPUnit\Framework\TestCase;
 class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
 {
     /** The payload keys the core produces and this package's popup must read. */
-    private const CONTRACT_KEYS = ['gifts_taken', 'limit_reached'];
+    private const CONTRACT_KEYS = ['offered', 'added', 'error', 'message', 'combinations', 'image_url', 'in_stock'];
 
     private static function read(string $relative): string
     {
@@ -61,21 +61,14 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
 
     // ------------------------------------------------- this package's own files
 
-    public function testTheTemplateSkipsARuleAtItsLimitAndWithdrawsTheTriggerAfterTheLastAllowedAdd(): void
+    public function testTheButtonIsThereOnlyForARuleWithSomethingToChoose(): void
     {
         $t = self::popup();
 
-        self::assertMatchesRegularExpression("/if \\(\\\$rule\\['limit_reached'\\]\\) \\{\\s*continue;/", $t);
-        self::assertStringContainsString("<?= (int) \$rule['gifts_taken'] ?>", $t);
-        // Strict CSP: the attribute names a method, and the method holds the negation.
-        self::assertStringContainsString('x-show="triggerVisible"', $t);
-        self::assertStringContainsString('triggerVisible: function () { return !this.limitReached; }', $t);
-        self::assertMatchesRegularExpression('/self\\.giftsTaken = data\\.gifts_taken;/', $t);
-        self::assertMatchesRegularExpression('/if \\(data\\.limit_reached === true\\) \\{\\s*self\\.limitReached = true;/', $t);
-        // The page no longer counts adds itself, and a component starts open: the server
-        // renders none for a rule at its limit.
-        self::assertStringNotContainsString('self.giftsTaken += 1', $t);
-        self::assertMatchesRegularExpression('/^\\s*limitReached: false,$/m', $t);
+        self::assertStringContainsString('$viewModel->getRulesWithOffer()', $t);
+        self::assertStringContainsString("=> \$rule['offered']", $t);
+        // The page loads again after an add, so the server decides about the button each time.
+        self::assertStringNotContainsString('gifts_taken', $t);
     }
 
     public function testTheDocsMakeNoClaimTheTemplatesDoNotSupport(): void
@@ -109,20 +102,22 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
         self::assertStringContainsString('hyva-themes/magento2-theme-module ' . $constraint, $readme);
     }
 
-    public function testTheShippedCommentsAboutThePopupMatchTheCode(): void
+    public function testTheDocsSayWhatThePopupAndTheBarDo(): void
     {
-        $popup = self::popup();
+        $readme = self::read('README.md');
+        $features = self::read('FEATURES.md');
 
-        self::assertStringContainsString('if (!this.fetched) { this.fetchGifts(); }', $popup);
-        self::assertStringNotContainsString('gifts from the giftpopup endpoint on init', $popup);
-        self::assertStringNotContainsString('auto-opens', $popup);
-    }
-
-    public function testTheReadmeDocumentsTheGiftCountTheTemplateRenders(): void
-    {
-        // The core's README says how many gift lines a shopper may take; this package's
-        // says what the template does with the server's count. Both must name the field.
-        self::assertStringContainsString('gifts_taken', self::read('README.md'));
+        foreach ([$readme, $features] as $text) {
+            // What the versions before did.
+            foreach (['until every option is chosen', 'until all options', '0.8 s', 'fetchGifts', 'mage-cache-storage',
+                'refreshes automatically', 'straight after the last allowed add'] as $old) {
+                self::assertStringNotContainsString($old, $text);
+            }
+        }
+        self::assertStringContainsString('loads the cart page', $readme);
+        self::assertStringContainsString('loads the cart page', $features);
+        self::assertStringContainsString("loadCartPage(this.cartUrl)", self::popup());
+        self::assertStringContainsString('focus is kept inside the open dialog', $readme);
     }
 
     // ------------------------------------------------- the contract with the core
@@ -148,15 +143,17 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
 
         $viewModel = (string) file_get_contents($core . '/ViewModel/Cart/GiftPopup.php');
         self::assertNotSame('', $viewModel, "could not read the core's GiftPopup view model");
-        self::assertStringContainsString("'gifts_taken' => \$held", $viewModel);
-        self::assertStringContainsString("'limit_reached' => \$held >= max(1, (int) \$giftQty)", $viewModel);
+        self::assertStringContainsString("['offered' => ", $viewModel);
 
         $controller = (string) file_get_contents($core . '/Controller/Cart/GiftAdd.php');
         self::assertNotSame('', $controller, "could not read the core's GiftAdd controller");
-        self::assertStringContainsString("'gifts_taken' => \$giftsTaken", $controller);
+        self::assertStringContainsString("'added' => \$added", $controller);
+        self::assertStringContainsString("['message' => (string) \$message]", $controller);
+        self::assertStringContainsString("['error' => \$message]", $controller);
+        self::assertStringContainsString("getParam('cart_page') === '1'", $controller);
         self::assertStringContainsString(
-            "'limit_reached' => \$giftsTaken >= max(1, (int) \$rule->getGiftQty())",
-            $controller
+            "'combinations'",
+            (string) file_get_contents($core . '/Controller/Cart/GiftPopup.php')
         );
     }
 
@@ -184,7 +181,7 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
         self::assertDirectoryExists(
             $root,
             'bluefairy/module-free-gift is not installed at ' . $root . '. This package declares it '
-            . 'as a hard require (^1.2), so it should be there. It is deliberately NOT a '
+            . 'as a hard require (^1.2.6), so it should be there. It is deliberately NOT a '
             . 'require-dev of this repository: the core is not on public Packagist, so that would '
             . 'break composer install here for anyone without Private Packagist credentials.'
         );

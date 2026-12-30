@@ -15,18 +15,11 @@ use PHPUnit\Framework\TestCase;
 /**
  * Held so a reader cannot reintroduce the poll.
  *
- * The popup defers its fetch to first open. The bar has no open — the bar IS the
- * rendering — and Alpine discards the component's state every time Hyva replaces the cart DOM
- * (about every 2.5s), so the data had to come from outside the component: Magento's customer
- * section, dispatched on Hyva's `private-content-loaded` event.
+ * The bar comes with the HTML of the cart, and changes with Magento's customer section, which Hyvä hands out on its
+ * `private-content-loaded` event. It sends no request of its own: Hyvä builds the component again after a cart change,
+ * so a request in init() would be sent each time.
  *
- * With the old timer, in 10-second windows on the same cart page:
- *   bluefairy_freegift/cart/barstate/   module ON 4   module OFF 0
- *
- * TWO WAYS THIS CAN BREAK SILENTLY, AND BOTH ARE ASSERTED HERE:
- *   1. a fetch creeps back into init(), restoring the 2.5s cadence; and
- *   2. the section name drifts apart from the base package's di.xml registration, which
- *      empties the bar with no error anywhere — a wiring gap.
+ * The other way it can break in silence is a section name that is not the one in the base package's di.xml.
  */
 class TheProgressBarReadsSectionDataRatherThanPollingTest extends TestCase
 {
@@ -83,7 +76,7 @@ class TheProgressBarReadsSectionDataRatherThanPollingTest extends TestCase
     // The poll must not come back
     // ------------------------------------------------------------------
 
-    public function testInitDoesNotFetchBecauseInitRunsEveryTwoAndAHalfSeconds(): void
+    public function testInitDoesNotFetchBecauseInitRunsAgainAfterACartChange(): void
     {
         $markup = self::withoutComments(self::template());
 
@@ -91,8 +84,7 @@ class TheProgressBarReadsSectionDataRatherThanPollingTest extends TestCase
             '/init:\s*function\s*\([^)]*\)\s*\{[^}]*fetch\s*\(/',
             $markup,
             'init() fetches again. Hyva re-creates this component every time it replaces the '
-            . 'cart DOM, so anything fetched from init() is fetched on that cadence — which is '
-            . 'the entire defect.'
+            . 'cart DOM, so anything fetched from init() is fetched again after each cart change.'
         );
     }
 
@@ -180,110 +172,22 @@ class TheProgressBarReadsSectionDataRatherThanPollingTest extends TestCase
     }
 
     /**
-     * The one-shot fallback must stay one-shot.
-     *
-     * A shopper whose mage-cache-storage predates the section is served that cache WITHOUT a
-     * fetch, so the template needs a way to fill a missing key. Ungated, that path is a fetch
-     * on every re-init — the original defect wearing a different name.
+     * What the browser stored can be older than the page: it brought the amount from before the last change back. And
+     * after Hyvä has put a new cart in the page it is empty, so the bar was gone until the next section data came.
      */
-    public function testTheStaleCacheFallbackIsGuardedSoItCannotBecomeThePollAgain(): void
+    public function testTheBarTakesItsFirstDataFromThePageAndNotFromStorageOrARequest(): void
     {
         $markup = self::withoutComments(self::template());
 
-        self::assertStringContainsString(
-            'fallbackAttempted',
-            $markup,
-            'the fallback fetch has no guard, so a shopper whose section payload never arrives '
-            . 'fetches on every DOM replacement — 4 requests per 10s, exactly as before'
-        );
-        $body = self::bodyOf($markup, 'fetchBarsOnce');
-        self::assertNotSame('', $body, 'no fetchBarsOnce() handler found');
-        self::assertMatchesRegularExpression(
-            '/if\s*\(\s*this\.fallbackAttempted\s*\)\s*\{\s*return/',
-            $body,
-            'fetchBarsOnce() does not return early on its own guard, so the guard is decorative'
-        );
-        self::assertStringContainsString(
-            'this.fallbackAttempted = true',
-            $body,
-            'the guard is never set, so it can never stop a second attempt'
-        );
+        foreach (['localStorage', 'mage-cache-storage', 'fetch(', 'barstate'] as $other) {
+            self::assertStringNotContainsString($other, $markup);
+        }
+        self::assertStringContainsString('data.bars', self::bodyOf($markup, 'init'));
+        self::assertStringContainsString('this.renderedAt', self::bodyOf($markup, 'onPrivateContent'));
     }
 
     /**
-     * THE DEFECT THE RIG FOUND IN THE CURE ITSELF.
-     *
-     * A component that only learns from an event is BLANK whenever it is re-created between
-     * events — and Hyva re-creates it every time it replaces the cart DOM. Measured on the
-     * rig: barsRendered went 2 -> 0 across a run of cart updates, with the component still in
-     * the DOM, its bars array empty and its fallback flag never set, so it had received no
-     * event at all since being built. The previous code hid this by fetching on every init.
-     *
-     * init() must therefore seed from the same payload the event carries — a synchronous
-     * localStorage read, no request — or the bar is empty for exactly the shoppers whose
-     * carts are busiest.
-     */
-    public function testInitSeedsFromStorageOrTheBarIsBlankAfterEveryCartDomReplacement(): void
-    {
-        $markup = self::withoutComments(self::template());
-
-        $init = self::bodyOf($markup, 'init');
-        self::assertNotSame('', $init, 'no init() handler found');
-        self::assertStringContainsString(
-            'seedFromStorage',
-            $init,
-            'init() does not seed from storage, so a component re-created between events '
-            . 'renders an empty bar until the shopper does something else'
-        );
-
-        $seed = self::bodyOf($markup, 'seedFromStorage');
-        self::assertNotSame('', $seed, 'no seedFromStorage() handler found');
-        self::assertStringContainsString(
-            'mage-cache-storage',
-            $seed,
-            'the seed does not read Hyva section storage, so it cannot have the bar data'
-        );
-        self::assertStringNotContainsString(
-            'fetch',
-            $seed,
-            'the seed makes a network request. The whole point is that it does not: it reads '
-            . 'the payload the event would have carried, synchronously, at zero cost.'
-        );
-    }
-
-    /**
-     * Storage access must be guarded. localStorage THROWS on access in some contexts, not
-     * merely return null, and an exception in init() takes the whole Alpine component down —
-     * a blank bar plus a console error, for a shopper whose only sin is a private window.
-     */
-    public function testTheStorageReadIsGuardedBecauseLocalStorageCanThrowRatherThanReturnNull(): void
-    {
-        $seed = self::bodyOf(self::withoutComments(self::template()), 'seedFromStorage');
-        self::assertNotSame('', $seed);
-
-        self::assertMatchesRegularExpression(
-            '/try\s*\{[^}]*localStorage[^}]*\}\s*catch/s',
-            $seed,
-            'the localStorage read is not inside a try/catch'
-        );
-        self::assertMatchesRegularExpression(
-            '/JSON\.parse/',
-            $seed,
-            'nothing parses the stored payload'
-        );
-        self::assertSame(
-            2,
-            substr_count($seed, 'catch'),
-            'both the storage READ and the JSON PARSE must be guarded: a corrupt '
-            . 'mage-cache-storage value throws on parse, not on read'
-        );
-    }
-
-    /**
-     * An EMPTY bars list is a real answer — the shopper qualifies for nothing — and must not
-     * trigger the fallback. Only an ABSENT key means "this payload predates the section".
-     * Confusing the two puts a fetch back on every cart page with no applicable rule, which
-     * is most of them.
+     * An EMPTY bars list is a real answer: no rule applies any more, and the bar goes. An ABSENT list is none.
      */
     public function testAnEmptyBarListIsTreatedAsAnAnswerRatherThanAsAMissingPayload(): void
     {
@@ -294,7 +198,7 @@ class TheProgressBarReadsSectionDataRatherThanPollingTest extends TestCase
             '/Array\.isArray\(\s*section\.bars\s*\)/',
             $body,
             'the handler does not distinguish an empty bars array from an absent section. An '
-            . 'empty list is a valid answer; only a missing key justifies a network call.'
+            . 'empty list is a valid answer.'
         );
     }
 

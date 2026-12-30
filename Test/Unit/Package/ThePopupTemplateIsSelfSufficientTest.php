@@ -22,12 +22,18 @@ use PHPUnit\Framework\TestCase;
  * trap on a dialog a shopper must choose in, and no scroll lock behind it.
  *
  * — the trigger button sat inside `x-if="gifts.length > 0"`, so the component had to
- * fetch every gift on init just to decide whether to draw a button. Hyvä rebuilds the cart DOM
- * every ~2.5s, so that was four uncached POSTs per ten seconds for every shopper, opened or
- * not.
+ * fetch every gift on init just to decide whether to draw a button, at every view of the cart and
+ * at every change of it, opened or not.
  */
 class ThePopupTemplateIsSelfSufficientTest extends TestCase
 {
+    /** Names a browser's window has, and that a popup or a bar might use. */
+    private const NAMES_OF_WINDOW = [
+        'alert', 'blur', 'close', 'closed', 'confirm', 'event', 'external', 'fetch', 'find', 'focus', 'frames',
+        'history', 'length', 'location', 'name', 'open', 'opener', 'origin', 'parent', 'print', 'prompt', 'screen',
+        'scroll', 'self', 'status', 'stop', 'top',
+    ];
+
     private static function packageRoot(): string
     {
         return dirname(__DIR__, 3);
@@ -126,10 +132,10 @@ class ThePopupTemplateIsSelfSufficientTest extends TestCase
         $popup = self::withoutComments(self::popup());
 
         self::assertDoesNotMatchRegularExpression(
-            '/init:\s*function\s*\([^)]*\)\s*\{[^}]*fetchGifts\(\)/',
+            '/init:\s*function\s*\([^)]*\)\s*\{[^}]*(?:loadGifts|post)\(/',
             $popup,
             'init() fetches the gift list again, so every shopper on the cart page pays for the '
-            . 'popup whether or not they open it — and Hyvä re-inits the component every ~2.5s'
+            . 'popup whether or not they open it, and again after each cart change'
         );
         self::assertDoesNotMatchRegularExpression(
             '/x-if="gifts\.length > 0"/',
@@ -138,6 +144,48 @@ class ThePopupTemplateIsSelfSufficientTest extends TestCase
             . 'fetch: the component had to load every gift just to decide whether to draw a button'
         );
         self::assertStringContainsString('openDialog', $popup, 'no open handler to fetch lazily from');
+    }
+
+    /**
+     * Where a name is in no component, Alpine looks in window. With Enable Free Gift switched on under an open cart
+     * page there is no component: `x-show="open"` found window.open and showed the dialog over the cart.
+     */
+    public function testNoAlpineAttributeUsesANameOfWindowAndTheDialogIsNotOnThePageUntilItIsOpen(): void
+    {
+        $templates = self::packageRoot() . '/view/frontend/templates/';
+        $names = [];
+        foreach (['cart/gift-popup.phtml', 'cart/progress-bar.phtml', 'widget/countdown.phtml'] as $template) {
+            $found = self::namesInAlpineAttributes((string) file_get_contents($templates . $template));
+            self::assertNotSame([], $found, 'CONTROL: no names found in ' . $template);
+            $names = array_merge($names, $found);
+        }
+        self::assertContains('openDialog', $names);
+        self::assertSame([], array_values(array_intersect($names, self::NAMES_OF_WINDOW)));
+        self::assertSame(
+            ['open', 'close', 'gifts'],
+            self::namesInAlpineAttributes('<b x-show="open" @click.self="close"><i x-for="gift in gifts"></i></b>'),
+            'CONTROL: the old names are found'
+        );
+
+        $popup = (string) file_get_contents($templates . 'cart/gift-popup.phtml');
+        self::assertSame(1, substr_count($popup, 'role="dialog"'));
+        self::assertMatchesRegularExpression('/<template x-if="isDialogOpen">\s*<div role="dialog"/', $popup);
+    }
+
+    /**
+     * The first name of each value: `gift` of `gift.name`, and the list of an x-for.
+     *
+     * @return string[]
+     */
+    private static function namesInAlpineAttributes(string $markup): array
+    {
+        preg_match_all(
+            '/\s(?:x-(?:show|if|text|for|model)|[:@][\w.:-]+)="(?:\w+ in )?([A-Za-z_$][\w$]*)[^"]*"/',
+            self::withoutComments($markup),
+            $found
+        );
+
+        return array_values(array_unique($found[1]));
     }
 
     /**

@@ -46,6 +46,7 @@ class TheComponentsAreOutsideWhatHyvaReplacesTest extends TestCase
         $viewModel = $this->createMock(GiftPopup::class);
         $viewModel->method('isEnabled')->willReturn(true);
         $viewModel->expects(self::never())->method('getEligibleRules');
+        $viewModel->expects(self::never())->method('getRulesWithOffer');
 
         $html = $this->render('cart/components.phtml', $viewModel);
 
@@ -54,6 +55,8 @@ class TheComponentsAreOutsideWhatHyvaReplacesTest extends TestCase
             StrictCspTemplateTest::registeredComponents($html . $this->render('widget/countdown-component.phtml'))
         );
         self::assertStringContainsString('[' . self::COUNTDOWN_COMPONENT . ']', $html);
+        // A screen reader reads out a change only in an element that stays on the page.
+        self::assertMatchesRegularExpression('/<div id="freegift-announcements"[^>]* role="status"[^>]*><\/div>/', $html);
     }
 
     public function testNothingIsPrintedWhenFreeGiftIsOff(): void
