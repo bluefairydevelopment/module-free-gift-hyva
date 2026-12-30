@@ -14,6 +14,10 @@
  * The listeners capture on window, so they run before a listener on document. A theme that has its own copy of
  * one of the three templates, with a script in it, keeps its own component: Alpine takes the last.
  *
+ * WHY THE POPUP AND THE COUNTDOWN HAVE TWO COMPONENTS. The HTML of version 1.3.1 uses other names than the HTML of
+ * today. When a theme's copy of it comes with a cart change, its script is dropped or comes too late to register, so
+ * the old component names, freeGiftPopup and freeGiftCountdown, have a component here that fits the old HTML.
+ *
  * @var \Magento\Framework\View\Element\Template $block
  * @var \BlueFairy\FreeGift\ViewModel\Cart\GiftPopup $viewModel
  * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
@@ -206,9 +210,9 @@ $popupLabels = json_encode(
             if (event.persisted && page.isLeaving) { window.location.reload(); }
         });
 
-        // No name of this component may also be a name of window, such as "open" or "close": where Alpine does not
+        // No name that the HTML uses may also be a name of window, such as "open" or "close": where Alpine does not
         // find a name in a component it looks in window, and a dialog with x-show="open" is then shown.
-        Alpine.data('freeGiftPopup', function () {
+        function createChooser() {
             return {
                 root: null,
                 ruleId: 0,
@@ -455,6 +459,62 @@ $popupLabels = json_encode(
                     if (page.openRule === null || this.isDialogOpen) { loadCartPage(this.cartUrl); }
                 }
             };
+        }
+
+        Alpine.data('freeGiftChooser', createChooser);
+
+        // For a theme's own copy of gift-popup.phtml from version 1.3.1: the same popup, under the names of that HTML.
+        Alpine.data('freeGiftPopup', function () {
+            var chooser = createChooser();
+            var init = chooser.init;
+            var showStatus = chooser.showStatus;
+            var showGifts = chooser.showGifts;
+
+            // Without a strict Content Security Policy the script of the copy has run and left its component in window.
+            if (typeof window.freeGiftPopup === 'function') { return window.freeGiftPopup(); }
+
+            return Object.assign(chooser, {
+                triggerVisible: true,
+                showEmpty: false,
+                noGiftsLabel: '',
+
+                init: function () {
+                    var trigger = this.$el.querySelector('button');
+                    init.call(this);
+                    if (trigger) { trigger.setAttribute('data-freegift-trigger', ''); }
+                },
+
+                // The dialog is shown with x-show, which takes one frame more.
+                afterRender: function (task) {
+                    this.$nextTick(function () { window.requestAnimationFrame(task); });
+                },
+
+                open: function () { return this.isDialogOpen; },
+                close: function () { this.closeDialog(); },
+                showList: function () { return !this.loading; },
+
+                // That HTML has a text of its own while the gifts are loaded.
+                showStatus: function (text, kind) {
+                    showStatus.call(this, text === freeGiftPopupLabels.loading ? '' : text, kind);
+                },
+
+                showGifts: function () {
+                    showGifts.call(this);
+                    this.gifts.forEach(function (gift) {
+                        gift.image_url = gift.imageUrl;
+                        gift.in_stock = gift.inStock;
+                    });
+                },
+
+                giftImageUrl: function () { return this.gift.imageUrl; },
+                giftName: function () { return this.gift.name; },
+                hasOptions: function () { return this.gift.options.length > 0; },
+                outOfStock: function () { return this.gift.isSoldOut; },
+                addDisabled: function () { return this.adding || this.gift.isSoldOut; },
+
+                // Its selects do not mark what cannot be bought. The store refuses such a choice and says why.
+                onOptionChange: function (event) { this.takeChoice(event.target.value); }
+            });
         });
     }, { once: true, capture: true });
 </script>
@@ -510,7 +570,8 @@ $popupLabels = json_encode(
                     var rendered = this.$el.querySelector('[data-freegift-rendered]');
                     this.sectionKey = data.sectionKey || '';
                     this.renderedAt = parseInt(data.renderedAt, 10) || 0;
-                    this.showBars(JSON.parse(data.bars || '[]'));
+                    // The HTML of version 1.3.1, in a theme's own copy, has no bars: they come with the section data.
+                    if (data.bars) { this.showBars(JSON.parse(data.bars)); }
                     // The same bars, drawn by the server. Alpine draws them from here on.
                     if (rendered) { rendered.remove(); }
                 },

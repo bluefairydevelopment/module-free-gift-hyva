@@ -85,7 +85,7 @@ class NoTemplateStopsAPageOfALumaThemeTest extends TestCase
     {
         $html = $this->render('widget/countdown.phtml', $this->createStub(HyvaCsp::class));
 
-        self::assertStringContainsString('x-data="freeGiftCountdown"', $html);
+        self::assertStringContainsString('x-data="freeGiftTimeLeft"', $html);
         self::assertStringContainsString('[' . self::COUNTDOWN_COMPONENT . ']', $html);
     }
 

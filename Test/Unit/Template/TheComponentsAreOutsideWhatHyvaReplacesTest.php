@@ -51,7 +51,7 @@ class TheComponentsAreOutsideWhatHyvaReplacesTest extends TestCase
         $html = $this->render('cart/components.phtml', $viewModel);
 
         self::assertSame(
-            ['freeGiftPopup', 'freeGiftProgressBar', 'freeGiftCountdown'],
+            ['freeGiftChooser', 'freeGiftPopup', 'freeGiftProgressBar', 'freeGiftTimeLeft', 'freeGiftCountdown'],
             StrictCspTemplateTest::registeredComponents($html . $this->render('widget/countdown-component.phtml'))
         );
         self::assertStringContainsString('[' . self::COUNTDOWN_COMPONENT . ']', $html);

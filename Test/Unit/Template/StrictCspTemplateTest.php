@@ -39,18 +39,18 @@ class StrictCspTemplateTest extends TestCase
      */
     private const EXPECTED = [
         'cart/components.phtml'            => ['scripts' => 2, 'components' => []],
-        'cart/gift-popup.phtml'            => ['scripts' => 0, 'components' => ['freeGiftPopup']],
+        'cart/gift-popup.phtml'            => ['scripts' => 0, 'components' => ['freeGiftChooser']],
         'cart/progress-bar.phtml'          => ['scripts' => 0, 'components' => ['freeGiftProgressBar']],
         'product/gift-label.phtml'         => ['scripts' => 0, 'components' => []],
         'widget/countdown-component.phtml' => ['scripts' => 1, 'components' => []],
-        'widget/countdown.phtml'           => ['scripts' => 0, 'components' => ['freeGiftCountdown']],
+        'widget/countdown.phtml'           => ['scripts' => 0, 'components' => ['freeGiftTimeLeft']],
     ];
 
     /** The template with the script that registers each component. */
     private const REGISTERED_IN = [
-        'freeGiftPopup'       => 'cart/components.phtml',
+        'freeGiftChooser'     => 'cart/components.phtml',
         'freeGiftProgressBar' => 'cart/components.phtml',
-        'freeGiftCountdown'   => 'widget/countdown-component.phtml',
+        'freeGiftTimeLeft'    => 'widget/countdown-component.phtml',
     ];
 
     /**

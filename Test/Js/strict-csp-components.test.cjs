@@ -2,7 +2,8 @@
  * Copyright © 2026 Blue Fairy Development. All rights reserved.
  *
  * The Alpine components of the three Hyvä templates, run from the inline scripts of cart/components.phtml
- * and widget/countdown-component.phtml.
+ * and widget/countdown-component.phtml. At the end: the same components with the HTML of version 1.3.1, which a theme can
+ * have as its own copy (Test/_files/1.3.1 has that version's files, unchanged).
  * Under Hyvä's strict CSP a template may only name properties and methods, so the logic its
  * attributes used to hold lives in these methods, and per-element settings arrive through
  * data-* attributes. Run: node --test Test/Js/*.test.cjs
@@ -16,6 +17,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const TEMPLATES = path.join(__dirname, '../../view/frontend/templates');
+const OLD_TEMPLATES = path.join(__dirname, '../_files/1.3.1');
 
 const LABELS = {
     loading: 'Loading gifts...',
@@ -61,8 +63,8 @@ function load(template, component, extra = {}) {
             }
         },
         fetch: extra.fetch || (() => new Promise(() => {})),
-        setInterval: () => 1,
-        clearInterval() {},
+        setInterval: extra.setInterval || (() => 1),
+        clearInterval: extra.clearInterval || (() => {}),
         setTimeout: extra.setTimeout || (() => 1),
         clearTimeout: extra.clearTimeout || (() => {}),
         FormData: class {
@@ -151,7 +153,7 @@ function countdownPage(left, words = WORDS) {
             page.listeners = page.listeners.filter((l) => l.name !== `${name} ${type}` || l.listener !== listener);
         }
     });
-    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown', {
+    const { freeGiftTimeLeft } = load('widget/countdown-component.phtml', 'freeGiftTimeLeft', {
         window: target('window'),
         document: target('document'),
         Date: { now: () => page.now },
@@ -177,7 +179,7 @@ function countdownPage(left, words = WORDS) {
     };
     /** Time goes by while the computer sleeps: no timer runs. */
     page.sleep = (time) => (page.now += time);
-    page.countdown = make(freeGiftCountdown, {
+    page.countdown = make(freeGiftTimeLeft, {
         endTimestamp: left === null ? undefined : String((page.now + left) / SECOND),
         words: JSON.stringify(words)
     });
@@ -275,10 +277,10 @@ test('countdown: a missing or past end shows the ended state', () => {
 });
 
 test('countdown: two countdowns on a page register the component once', () => {
-    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown', {
+    const { freeGiftTimeLeft } = load('widget/countdown-component.phtml', 'freeGiftTimeLeft', {
         scriptIsThereTwice: true
     });
-    assert.equal(typeof freeGiftCountdown, 'function');
+    assert.equal(typeof freeGiftTimeLeft, 'function');
 });
 
 /** What the script gives back, without the prototypes of its own context. */
@@ -312,7 +314,7 @@ function barPage() {
     const component = (bars, renderedAt) => {
         const rendered = { isThere: true, remove: () => (rendered.isThere = false) };
         const c = make(freeGiftProgressBar, {
-            bars: JSON.stringify(bars),
+            bars: bars === null ? undefined : JSON.stringify(bars),
             renderedAt: String(renderedAt),
             sectionKey: 'bluefairy_freegift_bars'
         });
@@ -482,6 +484,8 @@ const TEE = {
 /** A cart page: what has the focus, where the browser went, what was sent, and popups by rule id. */
 function popupPage(options = {}) {
     const page = { focus: null, went: [], reloads: 0, sent: [], messages: [], storage: options.storage || {}, on: {} };
+    const component = options.component || 'freeGiftChooser';
+    page.frames = [];
     const element = (name) => ({
         hasAttribute: () => true,
         setAttribute() {},
@@ -507,7 +511,7 @@ function popupPage(options = {}) {
             if (page.keydown === fn) page.keydown = null;
         }
     };
-    const { freeGiftPopup } = load('cart/components.phtml', 'freeGiftPopup', {
+    const { [component]: factory } = load('cart/components.phtml', component, {
         document: page.document,
         window: {
             addEventListener: (name, fn) => (page.on[name] = fn),
@@ -517,7 +521,9 @@ function popupPage(options = {}) {
                 removeItem: (key) => delete page.storage[key]
             },
             location: { href: CART_URL, assign: (url) => page.went.push(url), reload: () => page.reloads++ },
-            dispatchMessages: (messages) => page.messages.push(...plain(messages))
+            dispatchMessages: (messages) => page.messages.push(...plain(messages)),
+            requestAnimationFrame: (fn) => page.frames.push(fn),
+            ...options.window
         },
         fetch: (url, init) =>
             new Promise((resolve, reject) => {
@@ -536,7 +542,7 @@ function popupPage(options = {}) {
             })
     });
     page.popup = (ruleId) => {
-        const c = make(freeGiftPopup, {
+        const c = make(factory, {
             ruleId: String(ruleId),
             popupUrl: 'https://store.invalid/popup',
             addUrl: 'https://store.invalid/add',
@@ -884,4 +890,191 @@ test('popup: each kind of message has its style, and no message has none', () =>
     assert.match(c.statusClass(), /bg-green-50 border border-green-200 text-green-700/);
     c.showStatus('Wait', 'info');
     assert.equal(c.statusClass(), 'text-gray-500 text-sm py-4 text-center');
+});
+
+// ---------------------------------------------------------------- a theme's own copy of the HTML of version 1.3.1
+
+/** The names that the Alpine attributes of a 1.3.1 template read, for example `openDialog` and `gift.sku`. */
+function namesIn(template) {
+    const html = fs
+        .readFileSync(path.join(OLD_TEMPLATES, template), 'utf8')
+        .replace(/<script>[\s\S]*?<\/script>/g, '')
+        .replace(/<\?[\s\S]*?\?>|<!--[\s\S]*?-->/g, '');
+    const values = html.matchAll(/\s(?:x-(?:show|if|text|for)|[:@][\w.:-]+)="([^"]+)"/g);
+    const names = Array.from(values, ([, value]) => value.trim().replace(/^\w+ in /, ''));
+    assert.ok(names.length >= 3, `CONTROL: no names found in ${template}`);
+    for (const name of names) assert.match(name, /^[\w.]+$/, `${template}: not a name`);
+    return new Set(names);
+}
+
+/** Every name is in the component, or in the loop variable it starts with. */
+function assertAllThere(template, component, loops) {
+    for (const name of namesIn(template)) {
+        const [first, field] = name.split('.');
+        const isThere = first in loops ? field in loops[first] : first in component;
+        assert.ok(isThere, `${template} reads ${name}`);
+    }
+}
+
+/** What an attribute shows: Alpine calls a method and takes a value as it is. */
+function shown(component, name, vars = {}) {
+    const scoped = scope(component, vars);
+    return typeof scoped[name] === 'function' ? scoped[name]() : scoped[name];
+}
+
+/** The frames that the page waits for. */
+function draw(page) {
+    page.frames.splice(0).forEach((frame) => frame());
+}
+
+test('1.3.1: every name in the HTML of the popup, the bar and the countdown is there', async () => {
+    const page = popupPage({ component: 'freeGiftPopup' });
+    const c = page.popup(12);
+    c.openDialog();
+    draw(page);
+    await page.sent[0].answer(200, [{ ...TEE, image_url: 'https://x.invalid/a.jpg', description: 'Soft' }]);
+    const [gift] = c.gifts;
+    const [option] = gift.options;
+    assertAllThere('cart/gift-popup.phtml', c, { gift, option, val: option.values[0] });
+    assertAllThere('cart/progress-bar.phtml', barPage().component(null, 0), { bar: bar('Spend $10 more') });
+    assertAllThere('widget/countdown.phtml', oldCountdownPage(HOUR).countdown, {});
+});
+
+test('1.3.1: the popup opens, takes a gift with its options, and closes', async () => {
+    const page = popupPage({ component: 'freeGiftPopup' });
+    const c = page.popup(12);
+    assert.equal(shown(c, 'open'), false);
+    assert.equal(shown(c, 'triggerVisible'), true);
+    assert.deepEqual(page.trigger.marks, ['data-freegift-trigger'], 'the focus can go back to the button');
+
+    c.openDialog();
+    assert.equal(shown(c, 'open'), true);
+    assert.equal(page.focus, null, 'the dialog is not drawn yet');
+    draw(page);
+    assert.equal(page.focus, 'freegift-dialog-title-12');
+    assert.equal(c.loading, true);
+    assert.equal(shown(c, 'showList'), false);
+    assert.equal(c.statusMessage, '', 'the HTML has this text itself');
+    await page.sent[0].answer(200, [
+        { ...TEE, image_url: 'https://x.invalid/a.jpg' },
+        { ...MUG, in_stock: false }
+    ]);
+    assert.equal(shown(c, 'showList'), true);
+
+    const [tee, mug] = c.gifts;
+    assert.equal(shown(c, 'giftName', { gift: tee }), 'Tee');
+    assert.equal(shown(c, 'giftImageUrl', { gift: tee }), 'https://x.invalid/a.jpg');
+    assert.deepEqual([tee.image_url, tee.in_stock], ['https://x.invalid/a.jpg', true]);
+    assert.deepEqual([mug.image_url, mug.in_stock], ['', false]);
+    for (const [name, ofTee, ofMug] of [
+        ['hasOptions', true, false],
+        ['outOfStock', false, true],
+        ['addDisabled', false, true]
+    ]) {
+        assert.equal(shown(c, name, { gift: tee }), ofTee, `${name}, the tee`);
+        assert.equal(shown(c, name, { gift: mug }), ofMug, `${name}, the mug`);
+    }
+
+    choose(c, 0, '50');
+    add(c);
+    assert.equal(c.statusMessage, 'Please choose an option for "Size".');
+    // This size does not come in red. The old select shows it as chosen, so it is sent, and the store refuses it.
+    choose(c, 1, '8');
+    assert.equal(c.statusMessage, '');
+    add(c);
+    assert.equal(shown(c, 'addDisabled', { gift: tee }), true, 'while it is added');
+    assert.equal(page.sent[1].fields['selected_options[141]'], '8');
+    await page.sent[1].answer(400, { error: 'This gift is out of stock.' });
+    assert.equal(c.statusMessage, 'This gift is out of stock.');
+    draw(page);
+    assert.equal(page.status.scrolled.length, 1);
+
+    shown(c, 'close');
+    assert.equal(shown(c, 'open'), false);
+    assert.equal(page.focus, 'trigger 12');
+    assert.equal(page.document.body.style.overflow, '');
+
+    c.openDialog();
+    draw(page);
+    assert.equal(c.gifts[0].image_url, 'https://x.invalid/a.jpg', 'the second time too');
+    choose(c, 0, '50');
+    choose(c, 1, '7');
+    add(c);
+    await page.sent[2].answer(200, { success: true, added: 1, message: 'Gift added to your cart.' });
+    assert.deepEqual(page.went, [CART_URL]);
+});
+
+test('1.3.1: without gifts the popup says so once', async () => {
+    const page = popupPage({ component: 'freeGiftPopup' });
+    const c = page.popup(12);
+    c.openDialog();
+    draw(page);
+    await page.sent[0].answer(200, []);
+    assert.equal(c.statusMessage, LABELS.noGifts);
+    assert.equal(shown(c, 'showEmpty'), false);
+    assert.equal(shown(c, 'noGiftsLabel'), '');
+});
+
+test('1.3.1: where the script of the copy has run, its own popup is used', () => {
+    const own = { isOwn: true };
+    const page = popupPage({ component: 'freeGiftPopup', window: { freeGiftPopup: () => ({ ...own, init() {} }) } });
+    assert.equal(page.popup(12).isOwn, true);
+});
+
+test('1.3.1: the bar waits for the section data and then follows it', () => {
+    const { announcer, component } = barPage();
+    const c = component(null, 0);
+    assert.deepEqual(plain(c.bars), []);
+    c.onPrivateContent(sections({ bars: [bar('Spend $10 more')], data_id: 1000 }));
+    assert.equal(c.bars[0].message, 'Spend $10 more');
+    assert.deepEqual(announcer.said, []);
+    c.onPrivateContent(sections({ bars: [bar('Spend $5 more')], data_id: 1001 }));
+    assert.deepEqual(announcer.said, ['Spend $5 more']);
+});
+
+/** A page with a countdown in the HTML of version 1.3.1, and a clock that moves only when the test says so. */
+function oldCountdownPage(left) {
+    const page = { now: 1800000000000, tick: null };
+    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown', {
+        Date: { now: () => page.now },
+        setInterval: (task, pause) => {
+            assert.equal(pause, SECOND);
+            page.tick = task;
+            return 7;
+        },
+        clearInterval: (id) => {
+            if (id === 7) page.tick = null;
+        }
+    });
+    page.countdown = make(freeGiftCountdown, {
+        endTimestamp: left === null ? undefined : String((page.now + left) / SECOND)
+    });
+    page.countdown.init();
+    page.numbers = () => ['days', 'hours', 'minutes', 'seconds'].map((name) => page.countdown[name]).join(' ');
+    return page;
+}
+
+test('1.3.1: the countdown shows its four numbers, and changes them each second until the end', () => {
+    const page = oldCountdownPage(12 * DAY + 3 * HOUR + 4 * MINUTE + 5 * SECOND);
+    assert.equal(page.numbers(), '12 03 04 05');
+    assert.equal(shown(page.countdown, 'isRunning'), true);
+    page.now += 6 * SECOND;
+    page.tick();
+    assert.equal(page.numbers(), '12 03 03 59');
+    page.now += 13 * DAY;
+    page.tick();
+    assert.equal(page.numbers(), '0 00 00 00');
+    assert.equal(page.countdown.expired, true);
+    assert.equal(shown(page.countdown, 'isRunning'), false);
+    assert.equal(page.tick, null, 'nothing is left running');
+});
+
+test('1.3.1: a countdown without an end has ended, and one that Hyvä takes away stops', () => {
+    const ended = oldCountdownPage(null);
+    assert.equal(ended.countdown.expired, true);
+    assert.equal(ended.tick, null);
+    const page = oldCountdownPage(HOUR);
+    assert.notEqual(page.tick, null);
+    page.countdown.destroy();
+    assert.equal(page.tick, null);
 });

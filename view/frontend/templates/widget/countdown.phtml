@@ -7,7 +7,7 @@
  * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
  *
  * Strict CSP: the end time travels in data-end-timestamp, and every Alpine attribute names a
- * property or a method of the freeGiftCountdown component (widget/countdown-component.phtml). The cart
+ * property or a method of the freeGiftTimeLeft component (widget/countdown-component.phtml). The cart
  * page has that component already: its layout sets component_on_page.
  *
  * For a screen reader: role="timer" gives the time a name and is not read out when it changes. The name is the heading,
@@ -33,7 +33,7 @@ if ($endTimestamp === null) {
 
 $label = $block->getLabel();
 ?>
-<div x-data="freeGiftCountdown"
+<div x-data="freeGiftTimeLeft"
      data-end-timestamp="<?= (int) $endTimestamp ?>"
      data-words="<?= $escaper->escapeHtmlAttr($block->getWordsJson()) ?>"
      class="freegift-countdown inline-block p-4 rounded-lg border

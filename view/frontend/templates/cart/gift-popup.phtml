@@ -16,9 +16,9 @@
  * @var \Magento\Framework\Escaper $escaper
  * @var \BlueFairy\FreeGift\ViewModel\Cart\GiftPopup $viewModel
  *
- * The freeGiftPopup component is in cart/components.phtml, outside the part of the page Hyvä replaces.
+ * The freeGiftChooser component is in cart/components.phtml, outside the part of the page Hyvä replaces.
  * Strict CSP: each rule's settings travel in data-* attributes on its root, and every Alpine
- * attribute names a property or a method of the freeGiftPopup component; the per-gift and
+ * attribute names a property or a method of the freeGiftChooser component; the per-gift and
  * per-option logic lives in methods that read the x-for's `gift` and `option`.
  */
 
@@ -53,7 +53,7 @@ $formKey      = $viewModel->getFormKey();
     $defaultBtn = (string) __('Add to Cart');
     $addBtnLabel = $rule['popup_add_button_label'] !== '' ? $rule['popup_add_button_label'] : $defaultBtn;
     ?>
-<div x-data="freeGiftPopup"
+<div x-data="freeGiftChooser"
      class="freegift-popup-root mb-4"
      data-rule-id="<?= $escaper->escapeHtmlAttr((string) $ruleId) ?>"
      data-popup-url="<?= $escaper->escapeHtmlAttr($giftPopupUrl) ?>"
