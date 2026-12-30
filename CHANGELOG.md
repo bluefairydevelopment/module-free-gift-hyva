@@ -79,6 +79,8 @@ where the scripts are now, and why to make a new copy.
 - Tests run the scripts of the popup and the bar with every kind of answer the store can give, and draw both templates.
 - Tests check which template a countdown gets: in a Hyvä theme, in a Luma theme, with a template of its own, and with
   a theme's copy of the default one. They do the same with the paths Magento has when *Minify Html* is Yes.
+- A test compares the fields of the progress bar with those the core module sends, as it did for the popup, whatever the
+  layout of the code is.
 - A test keeps the class lists for Tailwind 3 and Tailwind 4 equal. For this version we also built Hyvä's default themes 1.3.24
   (Tailwind 3) and 1.5.2 (Tailwind 4) and looked for every class of the templates in the stylesheets.
 - One test read this package's requirements from a folder with its old name, and failed in every other

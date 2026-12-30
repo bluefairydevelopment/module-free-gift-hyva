@@ -44,6 +44,9 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
     /** The payload keys the core produces and this package's popup must read. */
     private const CONTRACT_KEYS = ['offered', 'added', 'error', 'message', 'combinations', 'image_url', 'in_stock'];
 
+    /** The fields of a bar that the core produces and this package's progress bar must read. */
+    private const BAR_KEYS = ['rule_id', 'percentage', 'is_met', 'message', 'message_met', 'state', 'label'];
+
     private static function read(string $relative): string
     {
         $path = dirname(__DIR__, 3) . '/' . $relative;
@@ -141,20 +144,40 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
     {
         $core = self::coreRoot();
 
-        $viewModel = (string) file_get_contents($core . '/ViewModel/Cart/GiftPopup.php');
-        self::assertNotSame('', $viewModel, "could not read the core's GiftPopup view model");
-        self::assertStringContainsString("['offered' => ", $viewModel);
-
-        $controller = (string) file_get_contents($core . '/Controller/Cart/GiftAdd.php');
-        self::assertNotSame('', $controller, "could not read the core's GiftAdd controller");
-        self::assertStringContainsString("'added' => \$added", $controller);
-        self::assertStringContainsString("['message' => (string) \$message]", $controller);
-        self::assertStringContainsString("['error' => \$message]", $controller);
-        self::assertStringContainsString("getParam('cart_page') === '1'", $controller);
+        self::assertSends(['offered'], $core . '/ViewModel/Cart/GiftPopup.php');
+        self::assertSends(['added', 'message', 'error'], $core . '/Controller/Cart/GiftAdd.php');
+        self::assertStringContainsString(
+            "getParam('cart_page')",
+            (string) file_get_contents($core . '/Controller/Cart/GiftAdd.php')
+        );
         self::assertStringContainsString(
             "'combinations'",
             (string) file_get_contents($core . '/Controller/Cart/GiftPopup.php')
         );
+    }
+
+    public function testTheBarReadsWhatTheCoreSends(): void
+    {
+        $bar = self::read('view/frontend/templates/cart/progress-bar.phtml')
+            . self::read('view/frontend/templates/cart/components.phtml');
+        foreach (self::BAR_KEYS as $key) {
+            self::assertMatchesRegularExpression('/bar(\.|\[\')' . $key . '\b/', $bar, 'the bar does not read ' . $key);
+        }
+
+        self::assertSends(self::BAR_KEYS, self::coreRoot() . '/Model/Bar/ProgressBarProvider.php');
+    }
+
+    /**
+     * The file has an array with each of these keys, however its lines are broken.
+     *
+     * @param string[] $keys
+     */
+    private static function assertSends(array $keys, string $file): void
+    {
+        $code = (string) file_get_contents($file);
+        foreach ($keys as $key) {
+            self::assertStringContainsString("'" . $key . "' =>", $code, basename($file) . ' sends ' . $key);
+        }
     }
 
     /**

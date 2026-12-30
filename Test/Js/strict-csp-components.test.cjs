@@ -308,10 +308,27 @@ const TEE = {
     in_stock: true,
     product_type: 'configurable',
     options: [
-        { id: 93, label: 'Color', values: [{ id: 50, label: 'Red' }, { id: 51, label: 'Blue' }] },
-        { id: 141, label: 'Size', values: [{ id: 7, label: 'S' }, { id: 8, label: 'M' }] }
+        {
+            id: 93,
+            label: 'Color',
+            values: [
+                { id: 50, label: 'Red' },
+                { id: 51, label: 'Blue' }
+            ]
+        },
+        {
+            id: 141,
+            label: 'Size',
+            values: [
+                { id: 7, label: 'S' },
+                { id: 8, label: 'M' }
+            ]
+        }
     ],
-    combinations: [{ 93: 50, 141: 7 }, { 93: 51, 141: 8 }]
+    combinations: [
+        { 93: 50, 141: 7 },
+        { 93: 51, 141: 8 }
+    ]
 };
 
 /** A cart page: what has the focus, where the browser went, what was sent, and popups by rule id. */
