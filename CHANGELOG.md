@@ -41,7 +41,8 @@ where the scripts are now.
   when no rule is met, that nothing is printed with *Enable Free Gift* at No, and that two countdowns on a page
   register their script once.
 - Tests check which template a countdown gets: in a Hyvä theme, in a Luma theme, with a template of its own, and with
-  a theme's copy of the default one.
+  a theme's copy of the default one. They do the same with the paths Magento has when *Minify Html* is Yes.
+- A test keeps the class lists for Tailwind 3 and Tailwind 4 equal.
 - One test read this package's requirements from a folder with its old name, and failed in every other
   checkout. It reads the package's own file now.
 - **A release whose code is exactly what already passed on the test server is accepted without a
