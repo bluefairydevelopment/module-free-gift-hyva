@@ -21,7 +21,8 @@
 - **After an add the gift is in the cart and the totals are right.** The browser now loads the cart page, as Hyvä does when a
   shopper removes an item. The page did not always renew itself before. The popup says
   "added" only when a gift was added, and how many when it was not all of them.
-- **The popup says why a gift is not added**, in the words of the store. It gave one general text for most reasons.
+- **The popup says why a gift is not added**, in the words of the store. It gave one general text for most reasons. A shopper
+  who has all gifts of the offer reads "You already have all the free gifts of this offer."
 - **The popup says when the gifts could not be loaded, and has a button *Try again*.** It said that there were no gifts.
 - **Sizes and colours that cannot be bought can no longer be chosen in the popup.** They are marked "(not available)".
 - **The button is shown only when there is a gift to choose.** It was there for a rule whose gifts could not be offered,
