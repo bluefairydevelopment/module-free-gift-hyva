@@ -9,7 +9,7 @@
  * pre-escaped HTML so it is output verbatim; each badge is wrapped in a
  * utility-class container compatible with the Hyvä/Tailwind theme.
  *
- * Tailwind safelist: inline-flex items-center gap-2 mt-2
+ * A text badge has the green of the progress bar; an image badge is shown as it is.
  *
  * @var \Magento\Catalog\Block\Product\View $block
  * @var \Magento\Framework\Escaper $escaper
@@ -50,7 +50,10 @@ if ($rules === []) {
 <?php foreach ($rules as $rule): ?>
     <?php $badgeHtml = $viewModel->renderBadge($rule); ?>
     <?php if ($badgeHtml === '') { continue; } ?>
-    <div class="inline-flex items-center gap-2 mt-2"
+    <?php $look = (string) $rule->getLabelImage() === ''
+        ? ' rounded border border-green-200 bg-green-50 px-3 py-1 text-sm font-semibold text-green-700'
+        : ''; ?>
+    <div class="inline-flex items-center gap-2 mt-2<?= $escaper->escapeHtmlAttr($look) ?>"
          data-rule-id="<?= $escaper->escapeHtmlAttr((string) $rule->getRuleId()) ?>">
         <?= /* @noEscape */ $badgeHtml ?>
     </div>

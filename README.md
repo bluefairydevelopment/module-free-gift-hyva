@@ -144,7 +144,8 @@ Styling: a yellow panel (`bg-yellow-50`, `border-yellow-300`), the time in bold.
 `bluefairy.freegift.product.label` block by `hyva_catalog_product_view.xml` (and
 `hyva_checkout_cart_index.xml`). The same rules and markup as the core badge (README of
 `BlueFairy_FreeGift`, "Product Badges" - active, in-date rules that list the product as a gift),
-each in an inline flex wrapper. No JavaScript.
+each in an inline flex wrapper. A text badge has a light green box (`bg-green-50`, `border-green-200`,
+`text-green-700`); an image badge has none. No JavaScript.
 
 ### Gift Label in the Minicart
 

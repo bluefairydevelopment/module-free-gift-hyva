@@ -43,6 +43,8 @@
   customer group of the shopper. This comes with version 1.2.6 of the core module.
 - **The minicart says that a gift is free.** A gift line in the minicart has the
   text "Free gift — no charge" among its details, as it has in the cart. The package now names Magento's Checkout module as a requirement.
+- **The product badge looks like a badge.** A text badge was plain text. It now has a light green box with a border. A badge
+  image is shown as before.
 - **The countdown leaves nothing behind when the cart is updated.** Each update used to leave a
   listener on the page.
 - **A Countdown widget you place yourself runs on Hyvä.** The widget *Free Gift Countdown Timer*, in a CMS
@@ -62,8 +64,8 @@
   earlier versions do not have.
 
 After the update, run steps 3, 4 and 5 of the installation in the README. Step 4 builds your theme's stylesheet again. It
-is needed with Tailwind 3 and with Tailwind 4, because the popup, the bar and the countdown have new styles. If your theme has its own copy of
-`cart/gift-popup.phtml`, `cart/progress-bar.phtml` or `widget/countdown.phtml` of this extension, it
+is needed with Tailwind 3 and with Tailwind 4, because the popup, the bar, the countdown and the product badge have new styles. If your theme has its own copy of
+`cart/gift-popup.phtml`, `cart/progress-bar.phtml`, `widget/countdown.phtml` or `product/gift-label.phtml` of this extension, it
 works as before, without these corrections: the README says under *Alpine.js Component Extension*
 where the scripts are now, and why to make a new copy.
 
@@ -78,6 +80,7 @@ where the scripts are now, and why to make a new copy.
 
 ### Development only
 
+- A test draws the product badge with a text and with an image.
 - Tests check that the cart page has the three scripts outside the part Hyvä replaces, that they are there
   when no rule is met, that nothing is printed with *Enable Free Gift* at No, and that two countdowns on a page
   register their script once.
