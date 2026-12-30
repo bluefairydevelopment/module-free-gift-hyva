@@ -1,6 +1,6 @@
 # Changelog — BlueFairy_FreeGiftHyva
 
-## Unreleased
+## 1.3.2 — 2026-12-30
 
 ### Documentation
 
