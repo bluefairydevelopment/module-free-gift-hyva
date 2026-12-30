@@ -49,9 +49,9 @@ class NoTemplateStopsAPageOfALumaThemeTest extends TestCase
     }
 
     /**
-     * @dataProvider templates
+     * @dataProvider templateNames
      */
-    #[DataProvider('templates')]
+    #[DataProvider('templateNames')]
     public function testInALumaThemeNothingIsShownAndThereIsNoError(string $template): void
     {
         self::assertSame('', trim($this->render($template, null)));
@@ -100,6 +100,14 @@ class NoTemplateStopsAPageOfALumaThemeTest extends TestCase
         }
 
         return $rows;
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function templateNames(): array
+    {
+        return array_map(static fn (array $row): array => [$row[0]], self::templates());
     }
 
     /**
