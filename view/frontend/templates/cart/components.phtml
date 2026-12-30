@@ -16,8 +16,13 @@
  *
  * @var \Magento\Framework\View\Element\Template $block
  * @var \BlueFairy\FreeGift\ViewModel\Cart\GiftPopup $viewModel
- * @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp
+ * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
  */
+
+// Only the templates of a Hyvä theme have $hyvaCsp. In another theme there is no Alpine.js to run these scripts.
+if (!isset($hyvaCsp)) {
+    return;
+}
 
 $viewModel = $block->getData('view_model');
 

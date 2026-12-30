@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace BlueFairy\FreeGiftHyva\Test\Unit\Template;
 
 use BlueFairy\FreeGift\Block\Widget\Countdown;
+use Hyva\Theme\ViewModel\HyvaCsp;
 use Magento\Framework\Escaper;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -59,6 +60,8 @@ class TheCountdownSaysWhatItIsTest extends TestCase
         $escape = static fn ($text): string => htmlspecialchars((string) $text, ENT_QUOTES);
         $escaper->method('escapeHtml')->willReturnCallback($escape);
         $escaper->method('escapeHtmlAttr')->willReturnCallback($escape);
+
+        $hyvaCsp = $this->createStub(HyvaCsp::class);
 
         ob_start();
         include __DIR__ . '/../../../view/frontend/templates/widget/countdown.phtml';

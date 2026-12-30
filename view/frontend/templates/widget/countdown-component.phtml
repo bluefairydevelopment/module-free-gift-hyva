@@ -5,8 +5,13 @@
  * The Alpine component of the countdown. The cart page has it in cart/components.phtml; anywhere
  * else each countdown brings it along (widget/countdown.phtml).
  *
- * @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp
+ * @var \Hyva\Theme\ViewModel\HyvaCsp|null $hyvaCsp
  */
+
+// Only the templates of a Hyvä theme have $hyvaCsp. In another theme there is no Alpine.js to run this script.
+if (!isset($hyvaCsp)) {
+    return;
+}
 ?>
 <script>
     window.addEventListener('alpine:init', function () {

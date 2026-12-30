@@ -53,6 +53,9 @@
   change your widgets. A store view with a Luma theme keeps the Luma countdown, and a template you chose
   yourself stays: the README says which under *Template Override*. That section was wrong before. All of this is
   also true with *Minify Html* at Yes.
+- **The Hyvä countdown template no longer stops a page of a Luma theme.** If you named that template yourself in a widget, on
+  a page that a store view with a Luma theme shows too, the page stopped with an error there. The countdown is now left out of
+  that page. Do not name a template in the widget, and each theme shows its own countdown.
 - **The styles are there in a theme built with Tailwind 3.** Hyvä's default theme uses Tailwind 3 up to version
   1.3 and Tailwind 4 from version 1.4. In a theme with Tailwind 3 the progress bar had no height, the countdown had no
   yellow box, and the gift popup had no dark background behind it and no limit to its width. Building the theme's
