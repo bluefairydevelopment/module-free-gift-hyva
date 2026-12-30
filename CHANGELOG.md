@@ -2,6 +2,25 @@
 
 ## 1.3.2 — 2026-12-30
 
+### Fixed
+
+- **The gift button shows as soon as the cart earns a gift.** Hyvä updates the cart without
+  loading the page again. When a shopper raised a quantity on the cart page and so reached a
+  *Customer Selects Gift* rule, the button "Choose your free gift" stayed hidden until the page was
+  reloaded, in stores with Hyvä's strict Content Security Policy (the `Hyva/default-csp` theme). It
+  now shows at once, opens and adds the gift.
+- **A countdown that starts while the shopper has the cart open runs.** If you switched on a rule
+  with a countdown at that moment, the shopper's next change to the cart showed an empty countdown
+  until the page was reloaded, with every Hyvä theme.
+- **The countdown leaves nothing behind when the cart is updated.** Each update used to leave a
+  listener on the page.
+
+After the update, run steps 3 and 5 of the installation in the README, as after any update. You do not need to
+rebuild your theme's stylesheet: no style has changed. If your theme has its own copy of
+`cart/gift-popup.phtml`, `cart/progress-bar.phtml` or `widget/countdown.phtml` of this extension, it
+works as before, without these corrections: the README says under *Alpine.js Component Extension*
+where the scripts are now.
+
 ### Documentation
 
 - The installation steps say first that the core module is a paid extension and where to get it, and they enable it

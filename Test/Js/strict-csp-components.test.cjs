@@ -1,7 +1,8 @@
 /**
  * Copyright © 2026 Blue Fairy Development. All rights reserved.
  *
- * The Alpine components of the three Hyvä templates, run from each template's inline script.
+ * The Alpine components of the three Hyvä templates, run from the inline scripts of cart/components.phtml
+ * and widget/countdown-component.phtml.
  * Under Hyvä's strict CSP a template may only name properties and methods, so the logic its
  * attributes used to hold lives in these methods, and per-element settings arrive through
  * data-* attributes. Run: node --test FreeGiftHyva/Test/Js/*.test.cjs
@@ -27,28 +28,36 @@ const LABELS = {
     noGifts: 'No gifts available right now.'
 };
 
-/** Run a template's registered inline script and return what it gave Alpine.data(). */
-function load(template, extra = {}) {
+/** Run the registered inline script that has this component and return what it gave Alpine.data(). */
+function load(template, component, extra = {}) {
     const html = fs.readFileSync(path.join(TEMPLATES, template), 'utf8');
-    const match = html.match(/\n<script>\n([\s\S]*?)\n<\/script>\n<\?php \$hyvaCsp->registerInlineScript\(\) \?>/);
-    assert.ok(match, `${template}: no registered inline script found`);
-    const source = match[1].replace(/<\?=\s*\/\* @noEscape \*\/\s*\$popupLabels\s*\?>/, JSON.stringify(LABELS));
+    const scripts = html.matchAll(/\n<script>\n([\s\S]*?)\n<\/script>\n<\?php \$hyvaCsp->registerInlineScript\(\) \?>/g);
+    const script = Array.from(scripts, (match) => match[1]).find((text) => text.includes(`'${component}'`));
+    assert.ok(script, `${template}: no registered inline script with ${component}`);
+    const source = script.replace(/<\?=\s*\/\* @noEscape \*\/\s*\$popupLabels\s*\?>/, JSON.stringify(LABELS));
     assert.ok(!/<\?/.test(source), `${template}: PHP left in the script the test runs`);
     const registered = {};
     let onInit = null;
     const sandbox = {
-        window: { addEventListener() {}, dispatchEvent() {}, localStorage: extra.localStorage },
-        document: {
-            addEventListener: (name, fn) => {
+        window: {
+            addEventListener: (name, fn, options) => {
                 if (name === 'alpine:init') {
                     onInit = fn;
+                    // Before the listener of a theme's own copy of the template, which is on document.
+                    assert.equal(options.capture, true, `${template}: the listener does not capture`);
                 }
             },
+            dispatchEvent() {},
+            localStorage: extra.localStorage
+        },
+        document: {
+            addEventListener() {},
             body: { style: {} },
             activeElement: null
         },
         Alpine: {
             data: (name, fn) => {
+                assert.ok(!registered[name], `${name} is registered twice`);
                 registered[name] = fn;
             }
         },
@@ -80,6 +89,10 @@ function load(template, extra = {}) {
     vm.runInNewContext(source, sandbox);
     assert.equal(typeof onInit, 'function', `${template}: nothing listens for alpine:init`);
     onInit();
+    if (extra.scriptIsThereTwice) {
+        vm.runInNewContext(source, sandbox);
+        onInit();
+    }
     return registered;
 }
 
@@ -101,7 +114,7 @@ function scope(component, vars) {
 // ---------------------------------------------------------------- countdown
 
 test('countdown: registers freeGiftCountdown and reads its end time from data-end-timestamp', () => {
-    const { freeGiftCountdown } = load('widget/countdown.phtml');
+    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown');
     assert.equal(typeof freeGiftCountdown, 'function');
     const end = Math.floor(Date.now() / 1000) + 3 * 86400 + 3600 + 120 + 5;
     const c = make(freeGiftCountdown, { endTimestamp: String(end) });
@@ -114,7 +127,7 @@ test('countdown: registers freeGiftCountdown and reads its end time from data-en
 });
 
 test('countdown: a missing or past end shows the ended state', () => {
-    const { freeGiftCountdown } = load('widget/countdown.phtml');
+    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown');
     const none = make(freeGiftCountdown, {});
     none.init();
     assert.equal(none.expired, true);
@@ -126,6 +139,13 @@ test('countdown: a missing or past end shows the ended state', () => {
     assert.equal(past.isRunning(), false);
 });
 
+test('countdown: two countdowns on a page register the component once', () => {
+    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown', {
+        scriptIsThereTwice: true
+    });
+    assert.equal(typeof freeGiftCountdown, 'function');
+});
+
 // ---------------------------------------------------------------- progress bar
 
 const BAR_DATA = {
@@ -134,7 +154,7 @@ const BAR_DATA = {
 };
 
 test('progress bar: registers freeGiftProgressBar and reads its settings from data attributes', () => {
-    const { freeGiftProgressBar } = load('cart/progress-bar.phtml');
+    const { freeGiftProgressBar } = load('cart/components.phtml', 'freeGiftProgressBar');
     const c = make(freeGiftProgressBar, BAR_DATA);
     c.init();
     assert.equal(c.barStateUrl, BAR_DATA.barStateUrl);
@@ -143,7 +163,7 @@ test('progress bar: registers freeGiftProgressBar and reads its settings from da
 
 test('progress bar: init seeds bars from mage-cache-storage', () => {
     const stored = { bluefairy_freegift_bars: { bars: [{ rule_id: 4 }] } };
-    const { freeGiftProgressBar } = load('cart/progress-bar.phtml', {
+    const { freeGiftProgressBar } = load('cart/components.phtml', 'freeGiftProgressBar', {
         localStorage: { getItem: (k) => (k === 'mage-cache-storage' ? JSON.stringify(stored) : null) }
     });
     const c = make(freeGiftProgressBar, BAR_DATA);
@@ -153,7 +173,7 @@ test('progress bar: init seeds bars from mage-cache-storage', () => {
 
 test('progress bar: onPrivateContent takes the event and reads its own section key', () => {
     const fetched = [];
-    const { freeGiftProgressBar } = load('cart/progress-bar.phtml', {
+    const { freeGiftProgressBar } = load('cart/components.phtml', 'freeGiftProgressBar', {
         fetch: (url) => {
             fetched.push(url);
             return new Promise(() => {});
@@ -178,7 +198,7 @@ test('progress bar: onPrivateContent takes the event and reads its own section k
 });
 
 test('progress bar: per-bar methods read the x-for bar', () => {
-    const { freeGiftProgressBar } = load('cart/progress-bar.phtml');
+    const { freeGiftProgressBar } = load('cart/components.phtml', 'freeGiftProgressBar');
     const c = make(freeGiftProgressBar, BAR_DATA);
     const met = scope(c, {
         bar: { is_met: true, message: 'Spend $10 more', message_met: 'You got it', percentage: 140 }
@@ -213,7 +233,7 @@ const POPUP_DATA = {
 };
 
 function popup(extra) {
-    const { freeGiftPopup } = load('cart/gift-popup.phtml', extra);
+    const { freeGiftPopup } = load('cart/components.phtml', 'freeGiftPopup', extra);
     assert.equal(typeof freeGiftPopup, 'function');
     const c = make(freeGiftPopup, POPUP_DATA);
     c.init();

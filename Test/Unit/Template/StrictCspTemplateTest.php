@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  *    no script body may contain that text.
  * 3. The Alpine CSP build cannot evaluate expressions, so an Alpine attribute may hold only a
  *    property or method name (dotted paths allowed), or "item in list" for x-for. x-data must
- *    name a component the same template registers with Alpine.data().
+ *    name a component that the template in REGISTERED_IN registers with Alpine.data().
  * 4. No inline on* event handler and no x-html.
  *
  * @coversNothing
@@ -38,10 +38,19 @@ class StrictCspTemplateTest extends TestCase
      * nothing cannot pass.
      */
     private const EXPECTED = [
-        'cart/gift-popup.phtml'    => ['scripts' => 1, 'components' => ['freeGiftPopup']],
-        'cart/progress-bar.phtml'  => ['scripts' => 1, 'components' => ['freeGiftProgressBar']],
-        'product/gift-label.phtml' => ['scripts' => 0, 'components' => []],
-        'widget/countdown.phtml'   => ['scripts' => 1, 'components' => ['freeGiftCountdown']],
+        'cart/components.phtml'            => ['scripts' => 2, 'components' => []],
+        'cart/gift-popup.phtml'            => ['scripts' => 0, 'components' => ['freeGiftPopup']],
+        'cart/progress-bar.phtml'          => ['scripts' => 0, 'components' => ['freeGiftProgressBar']],
+        'product/gift-label.phtml'         => ['scripts' => 0, 'components' => []],
+        'widget/countdown-component.phtml' => ['scripts' => 1, 'components' => []],
+        'widget/countdown.phtml'           => ['scripts' => 0, 'components' => ['freeGiftCountdown']],
+    ];
+
+    /** The template with the script that registers each component. */
+    private const REGISTERED_IN = [
+        'freeGiftPopup'       => 'cart/components.phtml',
+        'freeGiftProgressBar' => 'cart/components.phtml',
+        'freeGiftCountdown'   => 'widget/countdown-component.phtml',
     ];
 
     /**
@@ -238,7 +247,8 @@ class StrictCspTemplateTest extends TestCase
         self::assertSame([], self::forbiddenMarkup($html));
         self::assertSame(self::EXPECTED[$key]['components'], self::xDataNames($html), 'x-data names');
         foreach (self::xDataNames($html) as $name) {
-            self::assertContains($name, self::registeredComponents($html), "x-data=\"$name\" is not registered");
+            $script = (string) file_get_contents(self::TEMPLATES . '/' . self::REGISTERED_IN[$name]);
+            self::assertContains($name, self::registeredComponents($script), "x-data=\"$name\" is not registered");
         }
     }
 

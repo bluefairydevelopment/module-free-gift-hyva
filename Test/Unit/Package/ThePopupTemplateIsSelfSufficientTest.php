@@ -33,11 +33,13 @@ class ThePopupTemplateIsSelfSufficientTest extends TestCase
         return dirname(__DIR__, 3);
     }
 
+    /** The popup's HTML, and the template that holds its component. */
     private static function popup(): string
     {
-        return (string) file_get_contents(
-            self::packageRoot() . '/view/frontend/templates/cart/gift-popup.phtml'
-        );
+        $templates = self::packageRoot() . '/view/frontend/templates/cart/';
+
+        return file_get_contents($templates . 'gift-popup.phtml')
+            . file_get_contents($templates . 'components.phtml');
     }
 
     /**

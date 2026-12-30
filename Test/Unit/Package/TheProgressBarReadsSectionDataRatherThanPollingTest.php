@@ -39,10 +39,17 @@ class TheProgressBarReadsSectionDataRatherThanPollingTest extends TestCase
 
     private static function template(): string
     {
-        $path = self::packageRoot() . '/view/frontend/templates/cart/progress-bar.phtml';
-        self::assertFileExists($path, 'the progress-bar template is missing');
+        $folder = self::packageRoot() . '/view/frontend/templates/cart/';
+        self::assertFileExists($folder . 'progress-bar.phtml', 'the progress-bar template is missing');
 
-        return (string) file_get_contents($path);
+        // The bar's component is one of those in components.phtml.
+        $components = (string) file_get_contents($folder . 'components.phtml');
+        $start = strpos($components, "Alpine.data('freeGiftProgressBar'");
+        self::assertNotFalse($start, 'the progress bar component is missing');
+        $end = strpos($components, '</script>', $start);
+        self::assertNotFalse($end);
+
+        return file_get_contents($folder . 'progress-bar.phtml') . substr($components, $start, $end - $start);
     }
 
     /**

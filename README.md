@@ -93,7 +93,8 @@ Everything below is read from the templates in `view/frontend/templates/` and th
 
 **Template:** `view/frontend/templates/cart/gift-popup.phtml` (cart page; view model `BlueFairy\FreeGift\ViewModel\Cart\GiftPopup`)
 
-For a *Customer Selects Gift* rule that applies to the cart:
+For a *Customer Selects Gift* rule that applies to the cart. The button also shows, without a reload, when a change on the
+cart page makes the cart earn the gift, and it goes when the cart no longer does:
 
 - **Fetches the rule's gifts when the shopper first opens it** (`openDialog()` -> `fetchGifts()`, a POST to `bluefairy_freegift/cart/giftpopup`), not on component init, and never on a timer.
 - **Never opens by itself** — the shopper opens it with its trigger button (auto-opening put an overlay over the cart on every load).
@@ -171,15 +172,29 @@ serves Luma and Hyvä store views side by side, a Countdown widget on a Luma pag
 All components use Tailwind CSS classes. You can customize colors, spacing, and typography by overriding template files: copy a component template to your custom theme and modify the Tailwind class names.
 
 Example: change the progress bar's fill from blue to indigo:
-- Locate `bar.is_met ? 'bg-green-600' : 'bg-blue-600'` in `progress-bar.phtml`.
+- Locate `bar.is_met ? 'bg-green-600' : 'bg-blue-600'` in `cart/components.phtml`.
 - Replace `bg-blue-600` with `bg-indigo-600` (a class new to your build needs the Tailwind build re-run; this module registers its templates with Hyvä's config generator, `Observer/RegisterModuleForHyvaConfig`).
 
 ### Alpine.js Component Extension
 
+The HTML and the scripts are in different templates. Hyvä replaces the cart's HTML after each cart change, and with a
+strict Content Security Policy a script in the new HTML does not run. So the cart page has the scripts at its end,
+outside that part, while *Enable Free Gift* is Yes:
+
+| Component | HTML | Script |
+|---|---|---|
+| `freeGiftPopup` | `cart/gift-popup.phtml` | `cart/components.phtml` |
+| `freeGiftProgressBar` | `cart/progress-bar.phtml` | `cart/components.phtml` |
+| `freeGiftCountdown` | `widget/countdown.phtml` | `widget/countdown-component.phtml` |
+
+A theme's own copy of an HTML template from before version 1.3.2 still has its script in it, and that script is the one
+used when the cart page loads with it. When the HTML first appears after a cart change, only the scripts in the table are
+there: move your changes to a copy of the script template.
+
 To extend or customize the Alpine.js behavior:
 
-1. **Create a custom template** in your theme: `app/design/frontend/YourVendor/YourTheme/BlueFairy_FreeGiftHyva/templates/cart/gift-popup.phtml`.
-2. **Modify the `x-data` and component logic** — add custom event handlers, validation, or API calls.
+1. **Create a custom template** in your theme: `app/design/frontend/YourVendor/YourTheme/BlueFairy_FreeGiftHyva/templates/cart/components.phtml`.
+2. **Modify the component logic** — add custom event handlers, validation, or API calls.
 3. **Ensure form security** — post a form key with every POST (this template posts the one its view model renders; `hyva.getFormKey()` gives the same value in a custom template).
 
 ---
@@ -220,7 +235,7 @@ To extend or customize the Alpine.js behavior:
 
 **Solution:**
 1. Verify the rule has "Show Progress Bar" enabled in the admin.
-2. Check browser console (F12) for JavaScript errors in the progress-bar.phtml component.
+2. Check browser console (F12) for JavaScript errors in the `freeGiftProgressBar` component.
 3. The bar updates on Hyvä's `private-content-loaded` event (section `bluefairy_freegift_bars`), which Hyvä dispatches on every page load and after every cart POST: check the `bluefairy_freegift_bars` section is in the customer-data response.
 4. Clear Magento cache: `php bin/magento cache:flush`.
 

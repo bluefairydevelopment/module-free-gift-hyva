@@ -1,0 +1,77 @@
+<?php declare(strict_types=1);
+/**
+ * Copyright © 2026 Blue Fairy Development. All rights reserved.
+ *
+ * The Alpine component of the countdown. The cart page has it in cart/components.phtml; anywhere
+ * else each countdown brings it along (widget/countdown.phtml).
+ *
+ * @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp
+ */
+?>
+<script>
+    window.addEventListener('alpine:init', function () {
+        // A page can hold several countdowns, each with this script.
+        if (window.freeGiftCountdownRegistered) { return; }
+        window.freeGiftCountdownRegistered = true;
+
+        Alpine.data('freeGiftCountdown', function () {
+            return {
+                endTimestamp: 0,
+                days: '0',
+                hours: '00',
+                minutes: '00',
+                seconds: '00',
+                expired: false,
+                _timer: null,
+
+                init: function () {
+                    this.endTimestamp = parseInt(this.$el.dataset.endTimestamp, 10) || 0;
+                    if (!this.endTimestamp || this.endTimestamp <= 0) {
+                        this.expired = true;
+                        return;
+                    }
+                    this.tick();
+                    this._timer = setInterval(() => { this.tick(); }, 1000);
+                },
+
+                destroy: function () {
+                    if (this._timer !== null) {
+                        clearInterval(this._timer);
+                        this._timer = null;
+                    }
+                },
+
+                tick: function () {
+                    var remaining = Math.max(0, this.endTimestamp - Math.floor(Date.now() / 1000));
+
+                    if (remaining <= 0) {
+                        this.days = '0';
+                        this.hours = '00';
+                        this.minutes = '00';
+                        this.seconds = '00';
+                        this.expired = true;
+                        if (this._timer !== null) {
+                            clearInterval(this._timer);
+                            this._timer = null;
+                        }
+                        return;
+                    }
+
+                    this.days = String(Math.floor(remaining / 86400));
+                    this.hours = this.pad(Math.floor((remaining % 86400) / 3600));
+                    this.minutes = this.pad(Math.floor((remaining % 3600) / 60));
+                    this.seconds = this.pad(remaining % 60);
+                },
+
+                isRunning: function () {
+                    return !this.expired;
+                },
+
+                pad: function (n) {
+                    return n < 10 ? '0' + n : String(n);
+                }
+            };
+        });
+    }, { once: true, capture: true });
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

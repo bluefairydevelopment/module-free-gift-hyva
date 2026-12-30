@@ -27,6 +27,9 @@
                    before="-"
                    cacheable="false"
                    template="BlueFairy_FreeGiftHyva::widget/countdown.phtml">
+                <arguments>
+                    <argument name="component_on_page" xsi:type="boolean">true</argument>
+                </arguments>
             </block>
             <block class="Magento\Framework\View\Element\Template"
                    name="bluefairy.freegift.hyva.progressbar"
@@ -41,6 +44,20 @@
                    after="bluefairy.freegift.hyva.progressbar"
                    cacheable="false"
                    template="BlueFairy_FreeGiftHyva::cart/gift-popup.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">BlueFairy\FreeGift\ViewModel\Cart\GiftPopup</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+
+        <!--
+            The scripts of the three blocks above. After a cart change Hyva replaces #maincontent, and under a strict
+            Content Security Policy it drops the scripts in the new content. Here they stay.
+        -->
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="bluefairy.freegift.hyva.components"
+                   template="BlueFairy_FreeGiftHyva::cart/components.phtml">
                 <arguments>
                     <argument name="view_model" xsi:type="object">BlueFairy\FreeGift\ViewModel\Cart\GiftPopup</argument>
                 </arguments>

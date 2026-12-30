@@ -52,11 +52,18 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
         return (string) file_get_contents($path);
     }
 
+    /** The popup's HTML, and the template that holds its component. */
+    private static function popup(): string
+    {
+        return self::read('view/frontend/templates/cart/gift-popup.phtml')
+            . self::read('view/frontend/templates/cart/components.phtml');
+    }
+
     // ------------------------------------------------- this package's own files
 
     public function testTheTemplateSkipsARuleAtItsLimitAndWithdrawsTheTriggerAfterTheLastAllowedAdd(): void
     {
-        $t = self::read('view/frontend/templates/cart/gift-popup.phtml');
+        $t = self::popup();
 
         self::assertMatchesRegularExpression("/if \\(\\\$rule\\['limit_reached'\\]\\) \\{\\s*continue;/", $t);
         self::assertStringContainsString("<?= (int) \$rule['gifts_taken'] ?>", $t);
@@ -104,7 +111,7 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
 
     public function testTheShippedCommentsAboutThePopupMatchTheCode(): void
     {
-        $popup = self::read('view/frontend/templates/cart/gift-popup.phtml');
+        $popup = self::popup();
 
         self::assertStringContainsString('if (!this.fetched) { this.fetchGifts(); }', $popup);
         self::assertStringNotContainsString('gifts from the giftpopup endpoint on init', $popup);
@@ -122,7 +129,7 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
 
     public function testThePopupConsumesExactlyThePayloadKeysTheCoreProduces(): void
     {
-        $popup = self::read('view/frontend/templates/cart/gift-popup.phtml');
+        $popup = self::popup();
 
         foreach (self::CONTRACT_KEYS as $key) {
             self::assertStringContainsString(
