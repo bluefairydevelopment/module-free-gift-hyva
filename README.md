@@ -19,7 +19,7 @@ Hyvä **Theme** companion for BlueFairy_FreeGift (a storefront built on `Hyva_Th
 | Magento 2 | 2.4.8 or 2.4.9 (`magento/framework ~103.0.8`) |
 | PHP | 8.3, 8.4 or 8.5 (PHP 8.5 on Magento 2.4.9 only) |
 | Alpine.js | Included with Hyva_Theme |
-| Tailwind CSS | Included with your Hyvä theme. Version 3 (Hyvä's default theme up to 1.3) and version 4 (from 1.4) are supported. We built the default themes 1.3.24 and 1.5.2 with this package and checked that its classes are in their stylesheets |
+| Tailwind CSS | Included with your Hyvä theme. Version 3 (Hyvä's default theme up to 1.3) and version 4 (from 1.4) are supported. Tested with the default themes 1.3.24 and 1.5.2, with and without the strict policy |
 
 ---
 

@@ -81,6 +81,7 @@ where the scripts are now, and why to make a new copy.
   a troubleshooting step either.
 - The installation steps put a live store in maintenance mode, because `setup:upgrade` deletes its styles until they are deployed
   again. They say that the commands are run as the owner of Magento's files, never as root.
+- The README has a new section *Updating*, and says where to get support.
 - A bar that does not appear has steps of its own. They said to set the rule to "Customer Selects Gift", which a bar does not need.
 - The README and FEATURES say when the width of the bar moves. They said that it moves with every change.
 - The installation steps say first that the core module is a paid extension and where to get it, and they enable it
