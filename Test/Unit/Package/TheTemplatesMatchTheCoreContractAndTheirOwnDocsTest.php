@@ -123,6 +123,39 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
         self::assertStringContainsString('focus is kept inside the open dialog', $readme);
     }
 
+    /**
+     * A merchant copies these commands. In production mode Magento does not make a deleted static file again, and
+     * setup:upgrade deletes them all: the store has no styles until the deployment is done, so shoppers see the
+     * maintenance page. The last two are the check at the end and the start of an update.
+     */
+    public function testNoCommandOfTheDocsLeavesALiveStoreWithoutStyles(): void
+    {
+        $delete = '/\brm\s+-/';
+        self::assertMatchesRegularExpression($delete, 'php bin/magento cache:flush && rm -rf pub/static/frontend/*');
+        $readme = self::read('README.md');
+        self::assertDoesNotMatchRegularExpression($delete, $readme);
+        self::assertDoesNotMatchRegularExpression($delete, self::read('FEATURES.md'));
+
+        preg_match_all('/^```bash\n(.*?)^```/ms', $readme, $blocks);
+        preg_match_all(
+            '/^php .*?bin\/magento ((?:maintenance|module|setup|hyva|cache):\S+)/m',
+            implode('', $blocks[1]),
+            $commands
+        );
+        self::assertSame([
+            'maintenance:enable',
+            'module:enable',
+            'setup:upgrade',
+            'setup:di:compile',
+            'hyva:config:generate',
+            'setup:static-content:deploy',
+            'cache:flush',
+            'maintenance:disable',
+            'module:status',
+            'maintenance:enable',
+        ], $commands[1]);
+    }
+
     // ------------------------------------------------- the contract with the core
 
     public function testThePopupConsumesExactlyThePayloadKeysTheCoreProduces(): void

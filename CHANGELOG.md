@@ -64,8 +64,9 @@
 
 ### Changed
 
-- **This version needs version 1.2.6 of the core module.** Update both together. The popup asks the core for things that
-  earlier versions do not have.
+- **This version needs version 1.2.6 of the core module.** Update both together: the README has the command under *Updating*.
+  The popup asks the core for things that earlier versions do not have. Version 1.3.1 of this package works with version 1.2.6 of
+  the core module, but the minicart then shows "Free gift — no charge" in red.
 
 After the update, run steps 3, 4 and 5 of the installation in the README. Step 4 builds your theme's stylesheet again. It
 is needed with Tailwind 3 and with Tailwind 4, because the popup, the bar, the countdown and the product badge have new styles. If your theme has its own copy of
@@ -75,6 +76,13 @@ where the scripts are now, and why to make a new copy.
 
 ### Documentation
 
+- **The troubleshooting steps no longer delete the files in `pub/static`.** In production mode the store had no styles after that
+  until somebody deployed them again, and it cured nothing: the templates are not there. Compiling again is no longer
+  a troubleshooting step either.
+- The installation steps put a live store in maintenance mode, because `setup:upgrade` deletes its styles until they are deployed
+  again. They say that the commands are run as the owner of Magento's files, never as root.
+- A bar that does not appear has steps of its own. They said to set the rule to "Customer Selects Gift", which a bar does not need.
+- The README and FEATURES say when the width of the bar moves. They said that it moves with every change.
 - The installation steps say first that the core module is a paid extension and where to get it, and they enable it
   together with this package. Enabling this package alone is refused by Magento while the core is not enabled.
 - The installation steps now include rebuilding the theme stylesheet, which they left out, and
@@ -84,6 +92,8 @@ where the scripts are now, and why to make a new copy.
 
 ### Development only
 
+- A test draws the templates as a theme without Hyvä does. Others check that the layout changes only blocks that the core module
+  has on that page, that the popup has no text that nothing uses, and that no command of the README takes the styles off a live store.
 - A test draws the product badge with a text and with an image.
 - Tests check that the cart page has the three scripts outside the part Hyvä replaces, that they are there
   when no rule is met, that nothing is printed with *Enable Free Gift* at No, and that two countdowns on a page

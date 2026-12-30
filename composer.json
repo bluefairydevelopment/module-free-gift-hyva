@@ -1,6 +1,6 @@
 {
     "name": "bluefairy/module-free-gift-hyva",
-    "description": "BlueFairy Free Gift Hyva Theme integration",
+    "description": "BlueFairy Free Gift - Hyva themes: gift popup, cart progress bar, countdown and product badge. Needs the paid extension bluefairy/module-free-gift",
     "type": "magento2-module",
     "license": "MIT",
     "require": {
