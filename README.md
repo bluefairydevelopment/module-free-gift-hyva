@@ -32,6 +32,9 @@ This companion is free and on public Packagist. The core module it extends,
 wherever you bought it: your Private Packagist repository, or the Adobe Commerce Marketplace with your
 Marketplace access keys. Without that, `composer require` stops because it cannot find the package.
 
+If you bought the core module from our own store, use Composer 2.2 or 2.11: our private repository
+refuses other versions. Check yours with `composer --version`.
+
 ```bash
 composer require bluefairy/module-free-gift-hyva
 ```

@@ -9,6 +9,7 @@
 - The installation steps now include rebuilding the theme stylesheet, which they left out, and
   deploying static content after it. In production
   mode a store that deploys first keeps serving the old stylesheet.
+- The installation steps name the Composer versions our private repository accepts: 2.2 and 2.11.
 
 ### Development only
 
