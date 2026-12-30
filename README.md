@@ -19,7 +19,7 @@ Hyvä **Theme** companion for BlueFairy_FreeGift (a storefront built on `Hyva_Th
 | Magento 2 | 2.4.8 or 2.4.9 (`magento/framework ~103.0.8`) |
 | PHP | 8.3, 8.4 or 8.5 (PHP 8.5 on Magento 2.4.9 only) |
 | Alpine.js | Included with Hyva_Theme |
-| Tailwind CSS | Included with Hyva_Theme |
+| Tailwind CSS | Included with your Hyvä theme. Version 3 (Hyvä's default theme up to 1.3) and version 4 (from 1.4) both work |
 
 ---
 
@@ -55,7 +55,8 @@ php -d memory_limit=2G bin/magento setup:di:compile
 ### 4. Rebuild your theme's CSS
 
 Hyvä compiles one stylesheet per theme, from the classes it finds in the registered modules. Until
-yours is rebuilt, the templates have only the classes your theme already uses. Run your theme's build
+yours is rebuilt, the templates have only the classes your theme already uses. This is the same for a theme with
+Tailwind 3 and one with Tailwind 4. Run your theme's build
 command, for example `npm run build`, in the theme's `web/tailwind` directory:
 
 ```bash
@@ -149,7 +150,8 @@ each in an inline flex wrapper. No JavaScript.
 
 In a store view with a Hyvä theme, every Free Gift countdown uses this package's Alpine.js template: the one on the cart
 page, a widget you put into a CMS page or block, and a widget you made under **Content → Elements → Widgets**. You do not choose a
-template for it. A store view with a Luma theme keeps the Luma countdown, so one installation can serve both.
+template for it. The setting **Stores → Configuration → Advanced → Developer → Template Settings → Minify Html** makes no
+difference to this. A store view with a Luma theme keeps the Luma countdown, so one installation can serve both.
 
 A template you chose yourself stays:
 

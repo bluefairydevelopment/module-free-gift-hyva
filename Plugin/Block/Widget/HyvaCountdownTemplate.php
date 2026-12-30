@@ -10,6 +10,7 @@ namespace BlueFairy\FreeGiftHyva\Plugin\Block\Widget;
 
 use BlueFairy\FreeGift\Block\Widget\Countdown;
 use Hyva\Theme\Service\CurrentTheme;
+use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Module\Dir;
 
 /**
@@ -26,10 +27,12 @@ class HyvaCountdownTemplate
     /**
      * @param CurrentTheme $currentTheme
      * @param Dir $moduleDir
+     * @param DirectoryList $directoryList
      */
     public function __construct(
         private readonly CurrentTheme $currentTheme,
-        private readonly Dir $moduleDir
+        private readonly Dir $moduleDir,
+        private readonly DirectoryList $directoryList
     ) {
     }
 
@@ -48,8 +51,25 @@ class HyvaCountdownTemplate
             return $result;
         }
 
-        $file = (string) $subject->getTemplateFile(self::LUMA);
+        $file = $this->sourceOf((string) $subject->getTemplateFile(self::LUMA));
 
         return str_starts_with($file, $this->moduleDir->getDir('BlueFairy_FreeGift') . '/') ? self::HYVA : $result;
+    }
+
+    /**
+     * The template itself, when Magento answers with the minified copy it serves with Minify Html at Yes.
+     *
+     * The copy has the same path as the template, below a folder of its own instead of Magento's root.
+     *
+     * @param string $file
+     * @return string
+     */
+    private function sourceOf(string $file): string
+    {
+        $copies = $this->directoryList->getPath(DirectoryList::TMP_MATERIALIZATION_DIR) . '/';
+
+        return str_starts_with($file, $copies)
+            ? $this->directoryList->getRoot() . '/' . substr($file, strlen($copies))
+            : $file;
     }
 }

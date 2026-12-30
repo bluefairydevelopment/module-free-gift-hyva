@@ -18,10 +18,16 @@
   page or under **Content → Elements → Widgets**, showed the Luma countdown in a Hyvä store. With Hyvä's strict Content
   Security Policy it stood still at zero. It now shows the Hyvä countdown and runs. You do not have to
   change your widgets. A store view with a Luma theme keeps the Luma countdown, and a template you chose
-  yourself stays: the README says which under *Template Override*. That section was wrong before.
+  yourself stays: the README says which under *Template Override*. That section was wrong before. All of this is
+  also true with *Minify Html* at Yes.
+- **The styles are there in a theme built with Tailwind 3.** Hyvä's default theme uses Tailwind 3 up to version
+  1.3 and Tailwind 4 from version 1.4. In a theme with Tailwind 3 the progress bar had no height, the gift popup and
+  the countdown had lost most of their colours and spacing, and building the theme's stylesheet again did not help.
+  Now it does. Themes with Tailwind 4 look as before.
 
-After the update, run steps 3 and 5 of the installation in the README, as after any update. You do not need to
-rebuild your theme's stylesheet: no style has changed. If your theme has its own copy of
+After the update, run steps 3 and 5 of the installation in the README, as after any update. If your theme is built with
+Tailwind 3, run step 4 before step 5, to build the theme's stylesheet again. With Tailwind 4 you do not need to: no style
+has changed there. If your theme has its own copy of
 `cart/gift-popup.phtml`, `cart/progress-bar.phtml` or `widget/countdown.phtml` of this extension, it
 works as before, without these corrections: the README says under *Alpine.js Component Extension*
 where the scripts are now.
