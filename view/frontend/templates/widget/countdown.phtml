@@ -8,6 +8,9 @@
  * Strict CSP: the end time travels in data-end-timestamp, and every Alpine attribute names a
  * property or a method of the freeGiftCountdown component (widget/countdown-component.phtml). The cart
  * page has that component already: its layout sets component_on_page.
+ *
+ * For a screen reader: role="timer" gives the time a name and is not read out when it changes. The end is written into
+ * an element with role="status", which is there and empty from the start, so it is read out once.
  */
 
 if (!$block->isEnabled()) {
@@ -24,53 +27,26 @@ $label = $block->getLabel();
 ?>
 <div x-data="freeGiftCountdown"
      data-end-timestamp="<?= (int) $endTimestamp ?>"
-     class="freegift-countdown inline-flex flex-col gap-2 p-4 rounded-lg border
+     data-words="<?= $escaper->escapeHtmlAttr($block->getWordsJson()) ?>"
+     class="freegift-countdown inline-block p-4 rounded-lg border
             border-yellow-300 bg-yellow-50 text-gray-800 text-sm">
 
     <?php if ($label !== ''): ?>
-        <p class="font-semibold">
+        <p class="mb-2 font-semibold">
             <?= $escaper->escapeHtml($label) ?>
         </p>
     <?php endif; ?>
 
+    <?php /* The space keeps the line's height until the script writes the time. */ ?>
     <div x-show="isRunning"
+         x-text="timeLeft"
          role="timer"
          aria-label="<?= $escaper->escapeHtmlAttr(__('Free gift countdown')) ?>"
-         class="flex items-baseline gap-3 font-mono">
+         class="text-lg font-bold tabular-nums">&nbsp;</div>
 
-        <span class="flex flex-col items-center">
-            <span class="text-2xl font-bold tabular-nums" x-text="days"></span>
-            <span class="text-xs text-gray-500"><?= $escaper->escapeHtml(__('d')) ?></span>
-        </span>
-
-        <span class="text-xl font-bold text-gray-400" aria-hidden="true">:</span>
-
-        <span class="flex flex-col items-center">
-            <span class="text-2xl font-bold tabular-nums" x-text="hours"></span>
-            <span class="text-xs text-gray-500"><?= $escaper->escapeHtml(__('h')) ?></span>
-        </span>
-
-        <span class="text-xl font-bold text-gray-400" aria-hidden="true">:</span>
-
-        <span class="flex flex-col items-center">
-            <span class="text-2xl font-bold tabular-nums" x-text="minutes"></span>
-            <span class="text-xs text-gray-500"><?= $escaper->escapeHtml(__('m')) ?></span>
-        </span>
-
-        <span class="text-xl font-bold text-gray-400" aria-hidden="true">:</span>
-
-        <span class="flex flex-col items-center">
-            <span class="text-2xl font-bold tabular-nums" x-text="seconds"></span>
-            <span class="text-xs text-gray-500"><?= $escaper->escapeHtml(__('s')) ?></span>
-        </span>
-    </div>
-
-    <p x-show="expired"
-       x-cloak
-       aria-live="polite"
-       class="font-semibold text-red-600">
-        <?= $escaper->escapeHtml(__('Promotion has ended')) ?>
-    </p>
+    <div x-text="endedText"
+         role="status"
+         class="font-semibold text-red-600"></div>
 </div>
 
 <?php if (!$block->getData('component_on_page')): ?>

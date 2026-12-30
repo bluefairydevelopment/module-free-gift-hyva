@@ -14,61 +14,66 @@
         if (window.freeGiftCountdownRegistered) { return; }
         window.freeGiftCountdownRegistered = true;
 
+        var MINUTE = 60000;
+
+        function amount(words, unit, value) {
+            return value === 1 ? words[unit] : words[unit + 's'].replace('%1', String(value));
+        }
+
+        // "3 days 0 hours 5 minutes": units in front that are zero are left out.
+        function textOf(words, milliseconds) {
+            var minutes = Math.floor(milliseconds / MINUTE);
+            var parts = [
+                ['day', Math.floor(minutes / 1440)],
+                ['hour', Math.floor(minutes / 60) % 24],
+                ['minute', minutes % 60]
+            ];
+            if (minutes === 0) { return words.last; }
+            while (parts[0][1] === 0) { parts.shift(); }
+            return parts.map(function (part) { return amount(words, part[0], part[1]); }).join(' ');
+        }
+
         Alpine.data('freeGiftCountdown', function () {
             return {
-                endTimestamp: 0,
-                days: '0',
-                hours: '00',
-                minutes: '00',
-                seconds: '00',
-                expired: false,
+                end: 0,
+                words: {},
+                timeLeft: '',
+                endedText: '',
+                isRunning: true,
                 _timer: null,
+                _onChange: null,
 
+                // The text is written when the minute changes and at the end. A browser stops or slows the timers of a
+                // page that nobody sees, so it is also written when the shopper comes back to the page.
                 init: function () {
-                    this.endTimestamp = parseInt(this.$el.dataset.endTimestamp, 10) || 0;
-                    if (!this.endTimestamp || this.endTimestamp <= 0) {
-                        this.expired = true;
-                        return;
-                    }
-                    this.tick();
-                    this._timer = setInterval(() => { this.tick(); }, 1000);
+                    this.end = (parseInt(this.$el.dataset.endTimestamp, 10) || 0) * 1000;
+                    this.words = JSON.parse(this.$el.dataset.words);
+                    this._onChange = () => { this.showTimeLeft(); };
+                    document.addEventListener('visibilitychange', this._onChange);
+                    window.addEventListener('pageshow', this._onChange);
+                    this.showTimeLeft();
                 },
 
                 destroy: function () {
-                    if (this._timer !== null) {
-                        clearInterval(this._timer);
-                        this._timer = null;
-                    }
+                    clearTimeout(this._timer);
+                    document.removeEventListener('visibilitychange', this._onChange);
+                    window.removeEventListener('pageshow', this._onChange);
                 },
 
-                tick: function () {
-                    var remaining = Math.max(0, this.endTimestamp - Math.floor(Date.now() / 1000));
+                showTimeLeft: function () {
+                    var left = this.end - Date.now();
 
-                    if (remaining <= 0) {
-                        this.days = '0';
-                        this.hours = '00';
-                        this.minutes = '00';
-                        this.seconds = '00';
-                        this.expired = true;
-                        if (this._timer !== null) {
-                            clearInterval(this._timer);
-                            this._timer = null;
-                        }
+                    if (left <= 0) {
+                        this.destroy();
+                        this.isRunning = false;
+                        this.endedText = this.words.ended;
                         return;
                     }
 
-                    this.days = String(Math.floor(remaining / 86400));
-                    this.hours = this.pad(Math.floor((remaining % 86400) / 3600));
-                    this.minutes = this.pad(Math.floor((remaining % 3600) / 60));
-                    this.seconds = this.pad(remaining % 60);
-                },
-
-                isRunning: function () {
-                    return !this.expired;
-                },
-
-                pad: function (n) {
-                    return n < 10 ? '0' + n : String(n);
+                    this.timeLeft = textOf(this.words, left);
+                    clearTimeout(this._timer);
+                    // One millisecond after the text has to change.
+                    this._timer = setTimeout(this._onChange, (left % MINUTE) + 1);
                 }
             };
         });

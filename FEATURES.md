@@ -49,13 +49,13 @@ Client-side countdown timer that displays the remaining time until a free gift p
 
 **Features:**
 
-- **Live countdown** — updates every second to show days, hours, minutes and seconds remaining.
+- **Live countdown** — shows the days, hours and minutes left in words, and changes once a minute.
 - **Server-rendered end** — the promotion's end is rendered into the page by the block as a Unix timestamp: the end of the rule's Countdown End Date (else its To Date), 23:59:59 in the store's time zone. The browser counts down to that instant, so every shopper sees the same end whatever their own time zone.
 - **Pure JavaScript implementation** — no external countdown libraries.
-- **Automatic cleanup** — the countdown interval is cleared when the timer expires.
+- **Automatic cleanup** — the timer stops when the promotion ends.
 - **Expiration messaging** — after the promotion ends, displays "Promotion has ended" in red.
-- **Flex layout** — days, hours, minutes and seconds side by side, each with its d / h / m / s label.
-- **Tailwind styling** — custom colors, bold numerals for readability, and visual hierarchy.
+- **Screen readers** — the time has a name and is not read out at each change; the end is announced once.
+- **Tailwind styling** — custom colors, and the time in bold.
 
 ---
 
@@ -67,5 +67,5 @@ All screenshots referenced in this document, with the browser or server route ne
 |------------|-------------|-----------------|
 | `docs/images/hyva-gift-popup.png` | Alpine.js modal popup for customer-select gift rules, Tailwind-styled with product options and configurable attribute selectors | `https://<your-store>/checkout/cart` (triggered when customer_select rule is eligible) |
 | `docs/images/hyva-progress-bar.png` | Alpine.js progress bar with smooth CSS transition animation, showing remaining amount needed to qualify | `https://<your-store>/checkout/cart` |
-| `docs/images/hyva-countdown-timer.png` | Alpine.js countdown timer counting down to promotion end date, displayed as Days:Hours:Minutes:Seconds | `https://<your-store>/checkout/cart` (requires active rule with countdown enabled) |
+| `docs/images/hyva-countdown-timer.png` | Alpine.js countdown timer counting down to promotion end date, in days, hours and minutes | `https://<your-store>/checkout/cart` (requires active rule with countdown enabled) |
 

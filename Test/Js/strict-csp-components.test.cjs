@@ -63,8 +63,8 @@ function load(template, component, extra = {}) {
         fetch: extra.fetch || (() => new Promise(() => {})),
         setInterval: () => 1,
         clearInterval() {},
-        setTimeout: () => 1,
-        clearTimeout() {},
+        setTimeout: extra.setTimeout || (() => 1),
+        clearTimeout: extra.clearTimeout || (() => {}),
         FormData: class {
             constructor() {
                 this.entries = [];
@@ -79,7 +79,7 @@ function load(template, component, extra = {}) {
                 this.detail = d;
             }
         },
-        Date,
+        Date: extra.Date || Date,
         Math,
         JSON,
         console
@@ -127,30 +127,151 @@ function scope(component, vars) {
 
 // ---------------------------------------------------------------- countdown
 
-test('countdown: registers freeGiftCountdown and reads its end time from data-end-timestamp', () => {
-    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown');
-    assert.equal(typeof freeGiftCountdown, 'function');
-    const end = Math.floor(Date.now() / 1000) + 3 * 86400 + 3600 + 120 + 5;
-    const c = make(freeGiftCountdown, { endTimestamp: String(end) });
-    c.init();
-    assert.equal(c.endTimestamp, end);
-    assert.equal(c.expired, false);
-    assert.equal(c.isRunning(), true);
-    assert.equal(c.days, '3');
-    assert.equal(c.hours, '01');
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const WORDS = {
+    day: '1 day',
+    days: '%1 days',
+    hour: '1 hour',
+    hours: '%1 hours',
+    minute: '1 minute',
+    minutes: '%1 minutes',
+    last: 'less than 1 minute',
+    ended: 'Promotion has ended'
+};
+
+/** A page with one countdown and a clock that moves only when the test says so. */
+function countdownPage(left, words = WORDS) {
+    const page = { now: 1800000000000, timers: new Map(), listeners: [], started: 0 };
+    const target = (name) => ({
+        addEventListener: (type, listener) => page.listeners.push({ name: `${name} ${type}`, listener }),
+        removeEventListener: (type, listener) => {
+            page.listeners = page.listeners.filter((l) => l.name !== `${name} ${type}` || l.listener !== listener);
+        }
+    });
+    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown', {
+        window: target('window'),
+        document: target('document'),
+        Date: { now: () => page.now },
+        setTimeout: (task, pause) => {
+            page.started += 1;
+            page.timers.set(page.started, { task, at: page.now + pause });
+            return page.started;
+        },
+        clearTimeout: (id) => page.timers.delete(id)
+    });
+    page.tell = (name) => page.listeners.filter((l) => l.name === name).forEach((l) => l.listener());
+    /** Time goes by, and every timer that is due runs at its time. */
+    page.pass = (time) => {
+        const until = page.now + time;
+        for (;;) {
+            const [next] = [...page.timers].filter(([, { at }]) => at <= until).sort(([, a], [, b]) => a.at - b.at);
+            if (!next) break;
+            page.timers.delete(next[0]);
+            page.now = next[1].at;
+            next[1].task();
+        }
+        page.now = until;
+    };
+    /** Time goes by while the computer sleeps: no timer runs. */
+    page.sleep = (time) => (page.now += time);
+    page.countdown = make(freeGiftCountdown, {
+        endTimestamp: left === null ? undefined : String((page.now + left) / SECOND),
+        words: JSON.stringify(words)
+    });
+    page.countdown.init();
+    return page;
+}
+
+test('countdown: the time is in words, without zeros in front, and 1 has a word of its own', () => {
+    for (const [left, text] of [
+        [3 * DAY + 7 * HOUR + 59 * MINUTE + 59 * SECOND, '3 days 7 hours 59 minutes'],
+        [DAY + HOUR + MINUTE, '1 day 1 hour 1 minute'],
+        [2 * DAY + 5 * MINUTE, '2 days 0 hours 5 minutes'],
+        [2 * DAY, '2 days 0 hours 0 minutes'],
+        [DAY - SECOND, '23 hours 59 minutes'],
+        [HOUR, '1 hour 0 minutes'],
+        [HOUR - SECOND, '59 minutes'],
+        [MINUTE, '1 minute'],
+        [MINUTE - SECOND, 'less than 1 minute'],
+        [SECOND, 'less than 1 minute']
+    ]) {
+        const { countdown } = countdownPage(left);
+        assert.equal(countdown.timeLeft, text);
+        assert.equal(countdown.isRunning, true, text);
+        assert.equal(countdown.endedText, '', text);
+    }
+});
+
+test('countdown: every word comes from the page', () => {
+    const words = Object.fromEntries(Object.keys(WORDS).map((key) => [key, key.endsWith('s') ? `<${key}> %1` : key]));
+    assert.equal(countdownPage(DAY + 2 * HOUR + MINUTE, words).countdown.timeLeft, 'day <hours> 2 minute');
+    const page = countdownPage(30 * SECOND, words);
+    assert.equal(page.countdown.timeLeft, 'last');
+    page.pass(MINUTE);
+    assert.equal(page.countdown.endedText, 'ended');
+});
+
+test('countdown: the text changes when the minute does, and nothing runs in between', () => {
+    const page = countdownPage(5 * MINUTE + 20 * SECOND);
+    assert.equal(page.countdown.timeLeft, '5 minutes');
+    page.pass(20 * SECOND);
+    assert.equal(page.countdown.timeLeft, '5 minutes');
+    page.pass(1);
+    assert.equal(page.countdown.timeLeft, '4 minutes');
+    assert.equal(page.started, 2, 'one timer for the first 20 seconds, and one for the next minute');
+    page.pass(3 * MINUTE);
+    assert.equal(page.countdown.timeLeft, '1 minute');
+    assert.equal(page.started, 5, 'one timer a minute');
+    assert.equal(page.timers.size, 1);
+});
+
+test('countdown: at the end the text takes the place of the time, and nothing is left running', () => {
+    const page = countdownPage(MINUTE + 30 * SECOND);
+    page.pass(MINUTE);
+    assert.equal(page.countdown.timeLeft, 'less than 1 minute');
+    page.pass(29 * SECOND);
+    assert.equal(page.countdown.isRunning, true);
+    assert.equal(page.countdown.endedText, '');
+    page.pass(2 * SECOND);
+    assert.equal(page.countdown.isRunning, false);
+    assert.equal(page.countdown.endedText, 'Promotion has ended');
+    assert.equal(page.timers.size, 0);
+    assert.deepEqual(page.listeners, []);
+});
+
+test('countdown: the time is right at once when the shopper comes back to the page', () => {
+    for (const event of ['document visibilitychange', 'window pageshow']) {
+        const page = countdownPage(3 * HOUR);
+        page.sleep(2 * HOUR);
+        assert.equal(page.countdown.timeLeft, '3 hours 0 minutes', 'CONTROL: no timer ran');
+        page.tell(event);
+        assert.equal(page.countdown.timeLeft, '1 hour 0 minutes', event);
+        assert.equal(page.timers.size, 1, `${event}: still one timer`);
+        page.sleep(2 * HOUR);
+        page.tell(event);
+        assert.equal(page.countdown.endedText, 'Promotion has ended', event);
+    }
+});
+
+test('countdown: when Hyvä replaces the cart, no timer and no listener is left', () => {
+    const page = countdownPage(HOUR);
+    assert.equal(page.timers.size, 1);
+    assert.equal(page.listeners.length, 2);
+    page.countdown.destroy();
+    assert.equal(page.timers.size, 0);
+    assert.deepEqual(page.listeners, []);
 });
 
 test('countdown: a missing or past end shows the ended state', () => {
-    const { freeGiftCountdown } = load('widget/countdown-component.phtml', 'freeGiftCountdown');
-    const none = make(freeGiftCountdown, {});
-    none.init();
-    assert.equal(none.expired, true);
-    assert.equal(none.isRunning(), false);
-
-    const past = make(freeGiftCountdown, { endTimestamp: '1000' });
-    past.init();
-    assert.equal(past.expired, true);
-    assert.equal(past.isRunning(), false);
+    for (const left of [null, 0, -DAY]) {
+        const { countdown, timers } = countdownPage(left);
+        assert.equal(countdown.isRunning, false);
+        assert.equal(countdown.endedText, 'Promotion has ended');
+        assert.equal(timers.size, 0);
+    }
 });
 
 test('countdown: two countdowns on a page register the component once', () => {

@@ -131,10 +131,12 @@ Styling: a grey track (`bg-gray-200`) with a **blue** fill (`bg-blue-600`) that 
 the widget *Free Gift Countdown Timer*)
 
 - **Server-rendered end** — the block renders the end timestamp into the component: the end (23:59:59) of the rule's Countdown End Date when it is set, otherwise of its To Date, in the store's time zone (`Model/Timer/CountdownProvider`; see the core README's *Countdown End Date* row). A page with the timer carries the countdown cache tag, so a rule change purges it from the full-page cache (core README, *Full-Page Cache*).
-- **Ticks every second** (`setInterval`), showing days, hours, minutes and seconds; plain JavaScript, no library.
-- **On expiry** clears its interval and shows *"Promotion has ended"* in red.
+- **Shows days, hours and minutes in words**, for example "2 days 7 hours 59 minutes", and "less than 1 minute" at the last. The text changes once a minute (`setTimeout`), and when the shopper comes back to the page; plain JavaScript, no library. The time is worked out with the clock of the shopper's computer.
+- **At the end** it stops and shows *"Promotion has ended"* in red in the place of the time.
+- **Accessibility**: the time has the name "Free gift countdown" (`role="timer"`) and is not read out at each change. The end is read out once (`role="status"`).
+- **A widget linked to a rule** shows only while that rule is active, in date, and for the shopper's store view and customer group.
 
-Styling: a yellow panel (`bg-yellow-50`, `border-yellow-300`), bold tabular numerals with d / h / m / s labels.
+Styling: a yellow panel (`bg-yellow-50`, `border-yellow-300`), the time in bold.
 
 ### Product Badge
 
@@ -195,8 +197,9 @@ outside that part, while *Enable Free Gift* is Yes:
 A theme's own copy of an HTML template from before version 1.3.2 still has its script in it, and that script is the one
 used when the cart page loads with it. When the HTML first appears after a cart change, only the scripts in the table are
 there. So make a new copy of the HTML template from this version, put your changes to the HTML in it, and move your
-changes to the script to a copy of the script template. A copy of `cart/gift-popup.phtml` from before version 1.3.2 does
-not fit the script of this version, and it still offers sizes and colours that cannot be bought.
+changes to the script to a copy of the script template. A copy of `cart/gift-popup.phtml` or
+`widget/countdown.phtml` from before version 1.3.2 does not fit the script of this version. The old popup also still offers
+sizes and colours that cannot be bought, and the old countdown still shows seconds.
 
 To extend or customize the Alpine.js behavior:
 
@@ -252,7 +255,7 @@ To extend or customize the Alpine.js behavior:
 
 **Solution:**
 1. Verify the rule has "Show Countdown Timer" enabled in the admin.
-2. Confirm the rule has a *Countdown End Date* or a *To Date* in the future (the countdown needs an end, and is not shown once it has passed).
+2. Confirm the rule has a *Countdown End Date* or a *To Date* in the future (the countdown needs an end, and is not shown once it has passed). For a widget with a *Gift Rule ID*, also check that the rule is active today, for this store view and for the shopper's customer group.
 3. Check layout XML handles — this package's `view/frontend/layout/hyva_checkout_cart_index.xml` places the countdown block `bluefairy.freegift.hyva.countdown` in `checkout.cart.form.before`.
 4. Flush static files and cache: `rm -rf pub/static/frontend/* && php bin/magento cache:flush`.
 5. Check browser console for JavaScript errors in the countdown component.

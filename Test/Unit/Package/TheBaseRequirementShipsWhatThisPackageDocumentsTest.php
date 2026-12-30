@@ -63,6 +63,7 @@ class TheBaseRequirementShipsWhatThisPackageDocumentsTest extends TestCase
             'FreeGift/Controller/Cart/GiftPopup.php' => "'combinations'",
             'FreeGift/ViewModel/Cart/GiftPopup.php' => 'function getRulesWithOffer',
             'FreeGift/Model/Timer/CountdownProvider.php' => 'function toStoreTimestamp',
+            'FreeGift/Block/Widget/Countdown.php' => 'function getWordsJson',
         ];
         foreach ($facts as $file => $needle) {
             self::assertStringContainsString($needle, (string) file_get_contents($this->root() . '/' . $file), $file);

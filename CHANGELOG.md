@@ -36,6 +36,11 @@
 - **A countdown that starts while the shopper has the cart open runs.** If you switched on a rule
   with a countdown at that moment, the shopper's next change to the cart showed an empty countdown
   until the page was reloaded, with every Hyvä theme.
+- **The countdown shows days, hours and minutes, in words, and changes once a minute.** "2 days 7 hours 59 minutes" has taken the
+  place of numbers with the letters d, h, m and s and seconds that moved all the time. The time is right at once when a
+  shopper comes back to the page. A screen reader has a name for the countdown and announces its end once.
+- **A Countdown widget with a Gift Rule ID shows only while that rule is on**: active, in date, and for the store view and
+  customer group of the shopper. This comes with version 1.2.6 of the core module.
 - **The minicart says that a gift is free.** A gift line in the minicart has the
   text "Free gift — no charge" among its details, as it has in the cart. The package now names Magento's Checkout module as a requirement.
 - **The countdown leaves nothing behind when the cart is updated.** Each update used to leave a
@@ -57,7 +62,7 @@
   earlier versions do not have.
 
 After the update, run steps 3, 4 and 5 of the installation in the README. Step 4 builds your theme's stylesheet again. It
-is needed with Tailwind 3 and with Tailwind 4, because the popup and the bar have new styles. If your theme has its own copy of
+is needed with Tailwind 3 and with Tailwind 4, because the popup, the bar and the countdown have new styles. If your theme has its own copy of
 `cart/gift-popup.phtml`, `cart/progress-bar.phtml` or `widget/countdown.phtml` of this extension, it
 works as before, without these corrections: the README says under *Alpine.js Component Extension*
 where the scripts are now, and why to make a new copy.
