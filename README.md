@@ -148,7 +148,7 @@ each in an inline flex wrapper. No JavaScript.
 ## Template Override
 
 In a store view with a Hyvä theme, every Free Gift countdown uses this package's Alpine.js template: the one on the cart
-page, a widget you put into a CMS page or block, and a widget you made under **Content → Widgets**. You do not choose a
+page, a widget you put into a CMS page or block, and a widget you made under **Content → Elements → Widgets**. You do not choose a
 template for it. A store view with a Luma theme keeps the Luma countdown, so one installation can serve both.
 
 A template you chose yourself stays:
