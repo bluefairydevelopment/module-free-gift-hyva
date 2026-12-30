@@ -144,6 +144,10 @@ Styling: a yellow panel (`bg-yellow-50`, `border-yellow-300`), bold tabular nume
 `BlueFairy_FreeGift`, "Product Badges" - active, in-date rules that list the product as a gift),
 each in an inline flex wrapper. No JavaScript.
 
+### Gift Label in the Minicart
+
+With version 1.2.6 of the core module, or later, Hyvä's minicart shows "Free gift — no charge" among the details of a gift line. The plugin `Plugin/CustomerData/GiftLabelInMinicart` puts it there: Hyvä would show the text of the core module as an error, in red.
+
 ---
 
 ## Template Override
