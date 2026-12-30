@@ -15,14 +15,10 @@ use Magento\Framework\Event\ObserverInterface;
 /**
  * Tell Hyvä's `hyva-config` generator where this module's Tailwind sources live.
  *
- * Mirrors Hyva\Theme\Observer\RegisterModuleForHyvaConfig, which registers only
- * Hyva_Theme itself, and BlueFairy\PrintifyCatalog's equivalent. Hyvä stores then
- * pick up view/frontend/tailwind/module.css (Tailwind 4) or tailwind.config.js beside
- * it (Tailwind 3) and the templates they point at, so
- * the utility classes used only in this module survive the theme build.
- *
- * A "Tailwind safelist" comment in a template does nothing on its own — nothing
- * reads it. This observer is what makes the scanning happen.
+ * Hyva\Theme\Observer\RegisterModuleForHyvaConfig does the same for Hyva_Theme itself. The
+ * theme's build then reads view/frontend/tailwind/module.css (Tailwind 4) or tailwind.config.js
+ * beside it (Tailwind 3), and the templates they name, so the classes that only this module
+ * uses are in the theme's stylesheet.
  */
 class RegisterModuleForHyvaConfig implements ObserverInterface
 {

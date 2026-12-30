@@ -189,7 +189,7 @@ class ThePopupTemplateIsSelfSufficientTest extends TestCase
     }
 
     /**
-     * Every label the JavaScript reads must be one the PHP actually emits.
+     * Every label the JavaScript reads must be one the PHP actually emits, and none is there that nothing reads.
      *
      * DERIVED FROM THE FILE, BOTH WAYS, so neither list can drift: adding
      * `freeGiftPopupLabels.somethingNew` to the markup without adding the key fails here
@@ -216,6 +216,7 @@ class ThePopupTemplateIsSelfSufficientTest extends TestCase
                 . 'so a shopper sees undefined'
             );
         }
+        self::assertSame([], array_values(array_diff($declared, $referenced)), 'labels that no script reads');
     }
 
     /**

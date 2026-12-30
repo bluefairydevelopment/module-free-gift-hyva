@@ -7,11 +7,10 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
     <!--
-        Registers view/frontend/tailwind with Hyvä's config generator so the
-        theme's Tailwind build reaches this module's templates. Without it every
-        utility class that appears only here is absent from the compiled CSS and
-        the element renders as though the class were never written (for example the
-        gift modal's backdrop would black out the whole cart page).
+        Names this module to Hyvä's config generator (bin/magento hyva:config:generate), so that the
+        theme's Tailwind build reaches the module's templates. Without it a class that only these
+        templates use is not in the stylesheet: the gift popup, for example, would have no dark
+        background behind it.
     -->
     <event name="hyva_config_generate_before">
         <observer name="BlueFairy_FreeGiftHyva" instance="BlueFairy\FreeGiftHyva\Observer\RegisterModuleForHyvaConfig"/>

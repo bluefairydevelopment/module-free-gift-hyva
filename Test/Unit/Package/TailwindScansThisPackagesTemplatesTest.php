@@ -118,11 +118,11 @@ class TailwindScansThisPackagesTemplatesTest extends TestCase
 
         $templates = glob(self::packageRoot() . '/view/frontend/templates/*/*.phtml') ?: [];
         // A floor, not an exact count: the point is that an empty search space
-        // cannot pass. Four templates ship in this package (cart/ x2, product/,
-        // widget/ - measured 2026-12-10); the floor is that count, so
+        // cannot pass. Six templates ship in this package (cart/ x3, product/,
+        // widget/ x2); the floor is that count, so
         // losing one from the search space is red, not a smaller pass.
         self::assertGreaterThanOrEqual(
-            4,
+            6,
             count($templates),
             'fewer templates found than this package ships - the search space is wrong'
         );

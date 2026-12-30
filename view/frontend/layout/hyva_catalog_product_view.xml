@@ -8,7 +8,7 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
         <!--
-            Swap the Luma gift-label template for the Tailwind/Alpine.js Hyva version.
+            The badge has a template with Tailwind classes in the place of the Luma one.
         -->
         <referenceBlock name="bluefairy.freegift.product.label">
             <action method="setTemplate">

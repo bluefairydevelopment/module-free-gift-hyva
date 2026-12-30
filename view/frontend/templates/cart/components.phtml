@@ -4,8 +4,8 @@
  *
  * The Alpine components of the cart page: gift popup, progress bar and countdown.
  *
- * WHY THEY ARE HERE AND NOT BESIDE THEIR HTML. After a cart change Hyvä fetches the page and puts
- * its new #maincontent in the place of the old one (hyva.replaceDomElement). Under a strict Content
+ * WHY THEY ARE HERE AND NOT BESIDE THEIR HTML. After a cart change Hyvä gets the page anew and puts
+ * its #maincontent in the place of the old one (hyva.replaceDomElement). Under a strict Content
  * Security Policy it takes the scripts out of the new content first: they must be on the page from
  * the start. And alpine:init, which registers a component, comes once, with the page. So this block
  * is in before.body.end, outside #maincontent, on every cart page while Free Gift is enabled: also
@@ -284,7 +284,7 @@ $popupLabels = json_encode(
                     if (title) { focusOn(title); }
                 },
 
-                // Alpine's x-trap needs its Focus plugin, which Hyvä does not have.
+                // Alpine's x-trap needs Alpine's Focus plugin, which Hyvä does not bring.
                 trapFocus: function () {
                     var self = this;
                     document.body.style.overflow = 'hidden';

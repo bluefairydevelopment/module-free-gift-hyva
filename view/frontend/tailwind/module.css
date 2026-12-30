@@ -3,25 +3,20 @@
  *
  * Tailwind source registration for BlueFairy_FreeGiftHyva.
  *
- * Hyvä's Tailwind build scans the theme, not this module. `npx hyva-sources`
- * discovers this file and emits an @import for it into the theme's
- * generated/hyva-source.css, which is what brings the classes used below into
- * the compiled stylesheet. Without it every utility that appears only in these
- * templates is absent at runtime and the element renders as though the class
- * were never written — silently, with no console error and no 404.
+ * For Hyvä themes built with Tailwind 4. `bin/magento hyva:config:generate` lists
+ * this module, and `npx hyva-sources`, a part of the theme's `npm run build`, then
+ * writes an @import of this file into the theme's generated/hyva-source.css. That
+ * brings the classes of this module's templates into the theme's stylesheet.
+ * Without it a class that only these templates use has no effect, and no error
+ * says so: the progress bar, for example, would have no height and no colour.
  *
- * For example `bg-opacity-50` and `inset-x-0` would be missing from the build,
- * so the gift modal's backdrop would render as opaque black over the whole cart
- * page and its dialog would collapse to the left edge.
- *
- * After installing or upgrading this module the merchant must rebuild the
- * theme's CSS (`npm run build` in the theme's web/tailwind directory).
+ * After an installation or an update, run both commands again: README, step 4.
  */
 
 @source "../templates/**/*.phtml";
 
-/* Composed at runtime in x-bind:class expressions, so keep them regardless of
- * how the scanner treats the surrounding JavaScript string. */
+/* Chosen by the scripts in cart/components.phtml. They are named here too, so that they
+ * stay in the stylesheet whatever the scanner makes of a script. */
 @source inline("bg-green-50");
 @source inline("border-green-200");
 @source inline("text-green-700");
@@ -37,9 +32,8 @@
 /* The bar does not move for a shopper whose system asks for less motion. */
 @source inline("motion-reduce:transition-none");
 
-/* Modal chrome. The overlay's translucency and the dialog's full-bleed
- * positioning are correctness, not decoration: without them the shopper
- * cannot see or click the cart underneath. */
+/* The dark layer of the open popup. Without these classes the popup would not
+ * lie over the page. */
 @source inline("bg-black/50");
 @source inline("inset-0");
 @source inline("z-50");

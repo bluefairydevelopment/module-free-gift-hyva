@@ -2,12 +2,11 @@
 /**
  * Copyright © 2026 Blue Fairy Development. All rights reserved.
  *
- * Free-gift label — Hyvä/Tailwind storefront template (cart page, PDP).
+ * The free gift badge of the product page, for Hyvä themes.
  *
- * Tailwind-styled override of the Luma gift-label template. Renders every
- * matching gift rule badge for the current product. The BadgeRenderer returns
- * pre-escaped HTML so it is output verbatim; each badge is wrapped in a
- * utility-class container compatible with the Hyvä/Tailwind theme.
+ * It takes the place of the Luma template, and shows one badge for each rule that gives the product. renderBadge()
+ * of the core module returns HTML that is escaped already, so it is printed as it is. Each badge has a box with
+ * Tailwind classes around it.
  *
  * A text badge has the green of the progress bar; an image badge is shown as it is.
  *

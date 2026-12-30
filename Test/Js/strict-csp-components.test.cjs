@@ -5,7 +5,7 @@
  * and widget/countdown-component.phtml.
  * Under Hyvä's strict CSP a template may only name properties and methods, so the logic its
  * attributes used to hold lives in these methods, and per-element settings arrive through
- * data-* attributes. Run: node --test FreeGiftHyva/Test/Js/*.test.cjs
+ * data-* attributes. Run: node --test Test/Js/*.test.cjs
  */
 'use strict';
 

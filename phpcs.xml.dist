@@ -14,7 +14,7 @@
     "phpcs.xml.dist" coding standard is not installed.
 
     IT ALSO READS .phtml, WHICH MATTERS MORE HERE THAN THE NAME SUGGESTS. Almost all
-    of this package is templates - four of them - and the components inside them are
+    of this package is templates, and the components inside them are
     Alpine.js. phpstan analyses .php only and the unit suite never parses markup, so
     without this nothing examines the files that carry the behaviour.
 

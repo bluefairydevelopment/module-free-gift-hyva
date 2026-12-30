@@ -2,7 +2,7 @@
 /**
  * Copyright © 2026 Blue Fairy Development. All rights reserved.
  *
- * Free-gift progress bar — Hyva/Alpine.js storefront template.
+ * The free gift progress bar of the cart page, for Hyvä themes.
  *
  * The server draws the bars, for the cart as it is, and gives the same data to the Alpine.js component in
  * data-bars. The component takes over from there, so the bar is right from the first moment and nothing on
@@ -12,9 +12,8 @@
  * data-rendered-at is the time of the server. Hyvä also hands out sections that the browser kept from an
  * earlier page: the component leaves out what was made before this one.
  *
- * The CSS transition on the fill width provides a smooth animation whenever
- * the progress changes — no additional animation library required. It does not move for a
- * shopper whose system asks for less motion.
+ * When new section data changes a bar that is on the page, a CSS transition moves its width. A bar that comes with a
+ * new cart has its width at once. Nothing moves for a shopper whose system asks for less motion.
  *
  * @var \Magento\Framework\View\Element\Template $block
  * @var \Magento\Framework\Escaper $escaper
@@ -27,10 +26,7 @@
  */
 
 $viewModel = $block->getData('view_model');
-// phpcs:disable Generic.Files.LineLength.TooLong
-// Tailwind classes used here are registered for the theme build in
-// view/frontend/tailwind/module.css. A comment alone does not safelist anything.
-// phpcs:enable Generic.Files.LineLength.TooLong
+// The Tailwind build of the theme finds the classes used here through view/frontend/tailwind.
 
 if (!$viewModel instanceof \BlueFairy\FreeGift\ViewModel\Cart\ProgressBar) {
     return;
@@ -43,9 +39,7 @@ if (!$viewModel->isEnabled()) {
 // Keyed by rule id; the component wants a list.
 $bars = array_values($viewModel->getBarData());
 
-// The section name registered in BlueFairy_FreeGift's etc/frontend/di.xml. It is passed in
-// rather than written into the JS so the two cannot be renamed apart silently; a test in
-// each package pins them to the same string.
+// The name of the customer section, as BlueFairy_FreeGift registers it in its etc/frontend/di.xml.
 $sectionKey = 'bluefairy_freegift_bars';
 ?>
 <div x-data="freeGiftProgressBar"

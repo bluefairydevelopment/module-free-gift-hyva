@@ -156,6 +156,40 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
         );
     }
 
+    /**
+     * Magento says nothing about a reference to a block that is not on the page, so the lines would do nothing.
+     */
+    public function testEachBlockTheLayoutChangesIsOnThatPageOfTheCore(): void
+    {
+        $files = glob(dirname(__DIR__, 3) . '/view/frontend/layout/hyva_*.xml') ?: [];
+        self::assertCount(2, $files);
+
+        foreach ($files as $file) {
+            $page = substr(basename($file), strlen('hyva_'));
+            $changed = self::blockNames($file, 'referenceBlock');
+            self::assertNotSame([], $changed, $page);
+            self::assertSame(
+                [],
+                array_values(array_diff(
+                    $changed,
+                    self::blockNames(self::coreRoot() . '/view/frontend/layout/' . $page, 'block')
+                )),
+                $page . ' of the core has no such block'
+            );
+        }
+    }
+
+    /**
+     * @return string[]
+     */
+    private static function blockNames(string $file, string $element): array
+    {
+        $layout = simplexml_load_file($file);
+        self::assertNotFalse($layout, $file);
+
+        return array_map('strval', $layout->xpath('//' . $element . '/@name') ?: []);
+    }
+
     public function testTheBarReadsWhatTheCoreSends(): void
     {
         $bar = self::read('view/frontend/templates/cart/progress-bar.phtml')

@@ -43,7 +43,8 @@
   customer group of the shopper. This comes with version 1.2.6 of the core module.
 - **The minicart says that a gift is free.** A gift line in the minicart has the
   text "Free gift — no charge" among its details, as it has in the cart. The package now names Magento's Checkout module as a requirement.
-- **The product badge looks like a badge.** A text badge was plain text. It now has a light green box with a border. A badge
+- **The product badge looks like a badge.** It is on the product page only: the README also spoke of a badge on the cart page,
+  which never existed. A text badge was plain text. It now has a light green box with a border. A badge
   image is shown as before.
 - **The countdown leaves nothing behind when the cart is updated.** Each update used to leave a
   listener on the page.

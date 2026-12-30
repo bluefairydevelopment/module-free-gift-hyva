@@ -2,7 +2,7 @@
 /**
  * Copyright © 2026 Blue Fairy Development. All rights reserved.
  *
- * Free-gift popup — Hyva/Alpine.js storefront template.
+ * The free gift popup of the cart page, for Hyvä themes.
  *
  * Renders a button for each customer_select rule that has room for a gift and something to choose.
  * The Alpine.js component behind it asks for the gifts when the shopper opens the popup, and sends
@@ -23,10 +23,7 @@
  */
 
 $viewModel = $block->getData('view_model');
-// phpcs:disable Generic.Files.LineLength.TooLong
-// Tailwind classes used here are registered for the theme build in
-// view/frontend/tailwind/module.css. A comment alone does not safelist anything.
-// phpcs:enable Generic.Files.LineLength.TooLong
+// The Tailwind build of the theme finds the classes used here through view/frontend/tailwind.
 
 if (!$viewModel instanceof \BlueFairy\FreeGift\ViewModel\Cart\GiftPopup) {
     return;

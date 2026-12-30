@@ -9,11 +9,6 @@
     <body>
         <referenceBlock name="bluefairy.freegift.cart.progressbar" remove="true"/>
         <referenceBlock name="bluefairy.freegift.cart.giftpopup" remove="true"/>
-        <referenceBlock name="bluefairy.freegift.product.label">
-            <action method="setTemplate">
-                <argument name="template" xsi:type="string">BlueFairy_FreeGiftHyva::product/gift-label.phtml</argument>
-            </action>
-        </referenceBlock>
 
         <!--
             Remove the Luma countdown injected by the base module (it is replaced below
@@ -52,7 +47,7 @@
         </referenceContainer>
 
         <!--
-            The scripts of the three blocks above. After a cart change Hyva replaces #maincontent, and under a strict
+            The scripts of the three blocks above. After a cart change Hyvä replaces #maincontent, and under a strict
             Content Security Policy it drops the scripts in the new content. Here they stay.
         -->
         <referenceContainer name="before.body.end">

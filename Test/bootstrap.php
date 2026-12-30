@@ -67,7 +67,7 @@ require $magentoRoot . '/vendor/autoload.php';
 // This is the second assumption carried in from module-recipes-hyva's bootstrap that
 // is right there and wrong here. That package needs the framework - its comment says
 // 274 tests error without it, because they use Magento's TestFramework ObjectManager
-// helper. None of this package's 42 tests do, and the monorepo bootstrap it came from
+// helper. None of this package's tests do, and the monorepo bootstrap it came from
 // never loaded it either.
 //
 // Loading it matters because that bootstrap reaches app/bootstrap.php, which DEFINES
