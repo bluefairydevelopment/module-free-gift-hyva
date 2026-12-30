@@ -4,41 +4,13 @@
  *
  * Free-gift progress bar — Hyva/Alpine.js storefront template.
  *
- * Renders an Alpine.js component that reads its state out of Hyva's customer-section
- * payload. It does NOT poll.
+ * The server draws the bars, for the cart as it is, and gives the same data to the Alpine.js component in
+ * data-bars. The component takes over from there, so the bar is right from the first moment and nothing on
+ * the page moves. It sends no request. After a cart change Hyvä either puts a newly drawn cart in the page,
+ * with its bars, or only reads the customer sections again, which bring the bars under data-section-key.
  *
- * It does not fetch /barstate in init(): Hyva's own checkCartShouldUpdate loop replaces
- * the cart DOM about every 2.5 seconds, which destroys and re-creates this component, so
- * init() would run, and fetch, about 4 times per 10 seconds for every shopper sitting on
- * the cart page.
- *
- * THE POPUP'S APPROACH DOES NOT WORK HERE. The popup can defer to first open; the bar has no
- * open — the bar IS the rendering, so removing the fetch from init() leaves nothing to show.
- * And Alpine discards component state on every re-init, so it cannot remember the previous
- * answer either. The data has to come from outside the component.
- *
- * It arrives on Hyva's `private-content-loaded` window event, under our own section key.
- * Hyva dispatches that event on every page load and after every cart POST, and the fetch it
- * sometimes makes — fetchPrivateContent([]) — asks for ALL sections, so ours rides inside a
- * request the page was already making. Steady state on the cart page is ZERO requests of
- * ours.
- *
- * THREE WAYS THE BAR GETS ITS DATA, IN COST ORDER, AND NONE OF THEM IS A TIMER:
- *
- *   1. init() SEEDS FROM mage-cache-storage. A synchronous localStorage read of the very
- *      payload the event would have carried. This exists because a
- *      listener-only component goes BLANK: Hyva replaces the cart DOM, Alpine builds a fresh
- *      component with bars: [], and if no further private-content-loaded arrives it renders
- *      nothing. After a run of cart updates the component is present with an empty bars array
- *      and its fallback flag never set. Fetching on every init would hide this.
- *   2. THE EVENT updates it thereafter — every page load and every cart POST.
- *   3. ONE FETCH, and only for a shopper whose stored payload predates this section. Hyva
- *      serves that cache WITHOUT any network call as long as it holds `cart` and `customer`
- *      (private-content.phtml, the cookieVersion === storageVersion branch), so such a
- *      shopper would otherwise never be corrected. Guarded by a flag, never on a timer, and
- *      it stops happening as soon as their next cart POST rotates private_content_version.
- *
- * An EMPTY bars list is a real answer and must not trigger (3). Only an ABSENT key does.
+ * data-rendered-at is the time of the server. Hyvä also hands out sections that the browser kept from an
+ * earlier page: the component leaves out what was made before this one.
  *
  * The CSS transition on the fill width provides a smooth animation whenever
  * the progress changes — no additional animation library required.
@@ -48,7 +20,7 @@
  * @var \BlueFairy\FreeGift\ViewModel\Cart\ProgressBar $viewModel
  *
  * The freeGiftProgressBar component is in cart/components.phtml, outside the part of the page Hyvä replaces.
- * Strict CSP: the endpoint and the section key travel in data-* attributes, and every Alpine
+ * Strict CSP: the bars and the section key travel in data-* attributes, and every Alpine
  * attribute names a property or a method of the freeGiftProgressBar component; the per-bar
  * logic lives in methods that read the x-for's `bar`.
  */
@@ -67,7 +39,8 @@ if (!$viewModel->isEnabled()) {
     return;
 }
 
-$barStateUrl = $block->getUrl('bluefairy_freegift/cart/barstate');
+// Keyed by rule id; the component wants a list.
+$bars = array_values($viewModel->getBarData());
 
 // The section name registered in BlueFairy_FreeGift's etc/frontend/di.xml. It is passed in
 // rather than written into the JS so the two cannot be renamed apart silently; a test in
@@ -75,10 +48,42 @@ $barStateUrl = $block->getUrl('bluefairy_freegift/cart/barstate');
 $sectionKey = 'bluefairy_freegift_bars';
 ?>
 <div x-data="freeGiftProgressBar"
-     data-bar-state-url="<?= $escaper->escapeHtmlAttr($barStateUrl) ?>"
+     data-bars="<?= $escaper->escapeHtmlAttr((string) json_encode($bars)) ?>"
+     data-rendered-at="<?= (int) time() ?>"
      data-section-key="<?= $escaper->escapeHtmlAttr($sectionKey) ?>"
      @private-content-loaded.window="onPrivateContent"
      class="freegift-progress-bars mb-6">
+
+    <?php /* What the template below draws, for the time until Alpine runs. The component removes it then. */ ?>
+    <?php if ($bars !== []): ?>
+    <div data-freegift-rendered>
+        <?php foreach ($bars as $bar): ?>
+            <?php
+            $isMet = (bool) $bar['is_met'];
+            $barClass = $isMet ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200';
+            $messageClass = $isMet ? 'text-green-700' : 'text-gray-800';
+            $fillClass = $isMet ? 'bg-green-600' : 'bg-blue-600';
+            ?>
+        <div class="freegift-progress-bar mb-4 p-4 rounded-lg border <?= $escaper->escapeHtmlAttr($barClass) ?>">
+
+            <p class="text-sm font-semibold mb-2 <?= $escaper->escapeHtmlAttr($messageClass) ?>"><?=
+                $escaper->escapeHtml((string) ($isMet ? $bar['message_met'] : $bar['message']))
+            ?></p>
+
+            <div class="relative w-full h-2.5 bg-gray-200 rounded-full overflow-hidden"
+                 role="progressbar"
+                 aria-valuenow="<?= (int) $bar['percentage'] ?>"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Free gift progress')) ?>">
+                <div class="h-full rounded-full transition-all duration-500 ease-in-out <?=
+                    $escaper->escapeHtmlAttr($fillClass) ?>"
+                     style="width: <?= (int) max(0, min(100, (int) $bar['percentage'])) ?>%;"></div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
 
     <template x-for="bar in bars" :key="bar.rule_id">
         <div class="freegift-progress-bar mb-4 p-4 rounded-lg border"

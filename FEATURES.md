@@ -14,11 +14,12 @@ The gift selection popup appears when a "Customer Selects Gift" rule qualifies o
 
 - **Modal overlay** — semi-transparent dark background with centered white modal card.
 - **Product images and details** — displays each gift's image, name and description (no price: every gift is free).
-- **Configurable product support** — if a gift is configurable (e.g., apparel with size/color options), dropdown selectors appear for each required attribute. The "Add to Cart" button is disabled until all options are selected.
-- **Opens only when the shopper asks** — the popup never opens by itself; it fetches its gifts the first time it is opened.
+- **Configurable product support** — if a gift is configurable (e.g., apparel with size/color options), dropdown selectors appear for each required attribute. Sizes and colours that cannot be bought are marked and cannot be chosen. When a choice is missing, the popup names it at its field.
+- **Opens only when the shopper asks** — the popup never opens by itself; it asks for its gifts the first time it is opened. When they cannot be loaded, it says so and offers *Try again*.
 - **Add to Cart button** — customer clicks to confirm their gift selection; the gift is added to the cart via POST with a CSRF security token.
-- **Trigger withdrawn at the limit** — once the cart holds the rule's Gift Quantity of gift lines the trigger button goes away, straight after the last allowed add and on later page loads.
-- **Success handling** — after adding, the popup closes and the cart UI refreshes automatically.
+- **A button only when there is something to choose** — it is not shown once the cart holds the rule's Gift Quantity of gift lines, nor when none of the rule's gifts can be offered.
+- **After an add** — the browser loads the cart page, so the gift is in the cart and the totals are right. When a gift is not added, the popup stays open and says why.
+- **Keyboard and screen reader** — focus stays in the open popup and goes back to the button when it closes, and messages are read out.
 - **Tailwind styling** — rounded corners, shadow depth, accessible focus states.
 
 ---
@@ -34,7 +35,8 @@ Progress bar component that shows how much more the customer needs to spend to q
 - **Animated width transition** — as the customer adds items, the progress bar width animates smoothly using CSS transitions.
 - **Remaining amount message** — displays templated text (e.g., "Spend $50 more to qualify") with the calculated remaining balance.
 - **Qualification state** — the fill is blue while the cart is short of the threshold and turns green, with the met message, once it qualifies.
-- **Updates with the cart** — reads its state from the customer-section data Hyvä loads on every page load and after every cart change (`private-content-loaded`); no polling and no timer, and a request of its own only once, for a shopper whose stored section data predates it.
+- **Right from the first moment** — the server draws the bar with the cart page, and Hyvä brings a new one after every cart change. No polling, no timer and no request of its own.
+- **Screen reader** — a changed message is read out once.
 - **Tailwind styling** — custom background, progress fill, and text colors using Tailwind utilities.
 
 ---

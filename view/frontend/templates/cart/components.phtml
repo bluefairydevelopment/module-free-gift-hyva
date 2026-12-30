@@ -31,303 +31,395 @@ $scriptJsonFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT;
 
 $popupLabels = json_encode(
     [
-        'loading'       => (string) __('Loading gifts...'),
-        'outOfStock'    => (string) __('Out of stock'),
-        'selectOption'  => (string) __('-- Select --'),
-        'selectOptions' => (string) __('Please select all options.'),
-        'rateLimited'   => (string) __('Too many requests. Please wait and try again.'),
-        'addFailed'     => (string) __('Unable to add the gift. Please try again.'),
-        'addSuccess'    => (string) __('Gift added to your cart!'),
-        'noGifts'       => (string) __('No gifts available right now.'),
+        'loading'      => (string) __('Loading gifts...'),
+        'loadFailed'   => (string) __('The gifts could not be loaded. Please try again.'),
+        'unavailable'  => (string) __('%1 (not available)'),
+        'chooseOption' => (string) __('Please choose an option for "%1".'),
+        'noGifts'      => (string) __('No gifts available right now.'),
+        'addFailed'    => (string) __('Unable to add the gift. Please try again.'),
     ],
     $scriptJsonFlags
 );
 ?>
+<?php /* Outside #maincontent: a screen reader reads a change only in an element that was on the page before it. */ ?>
+<div id="freegift-announcements" class="sr-only" role="status" aria-live="polite"></div>
+
 <script>
     window.addEventListener('alpine:init', function () {
         var freeGiftPopupLabels = <?= /* @noEscape */ $popupLabels ?>;
+        var FOCUS_KEY = 'bluefairy-freegift-added';
+        var FOCUS_SECONDS = 60;
+        var FOCUSABLE = 'a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), '
+            + 'button:not([disabled])';
 
+        // What the popups of one page share. A gift added in one of them must not close the dialog of another.
+        var page = { openRule: null, isCartOld: false, isLeaving: false };
+
+        // Put a value into a translated text.
+        function fill(text, value) {
+            return text.split('%1').join(value);
+        }
+
+        // Move the focus to an element that is no control, such as a heading.
+        function focusOn(element) {
+            if (!element.hasAttribute('tabindex')) { element.setAttribute('tabindex', '-1'); }
+            element.focus();
+        }
+
+        function focusOnPage() {
+            var target = document.querySelector('h1') || document.querySelector('#maincontent, main');
+            if (target) { focusOn(target); }
+        }
+
+        // The promise always resolves: without an answer in JSON, data is null.
+        function post(url, fields) {
+            var body = new FormData();
+            var result = { status: 0, data: null };
+            Object.keys(fields).forEach(function (name) { body.append(name, fields[name]); });
+
+            return fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: body
+            }).then(function (response) {
+                result.status = response.status;
+                return response.json();
+            }).then(function (data) {
+                result.data = data;
+                return result;
+            }).catch(function () {
+                return result;
+            });
+        }
+
+        function isSuccess(result) {
+            return result.status >= 200 && result.status < 300 && result.data !== null;
+        }
+
+        function errorOf(result) {
+            return result.data && typeof result.data.error === 'string' ? result.data.error : '';
+        }
+
+        // Load the cart page again. Then every part of it is right, also the parts of other extensions.
+        // The new page starts without a focus, so this one leaves a note for it.
+        function loadCartPage(url) {
+            page.isLeaving = true;
+            try {
+                window.sessionStorage.setItem(FOCUS_KEY, String(Date.now()));
+            } catch (e) {
+                // Without storage the new page starts at its top.
+            }
+            window.location.assign(url);
+        }
+
+        function restoreFocus() {
+            var added = 0;
+            try {
+                added = parseInt(window.sessionStorage.getItem(FOCUS_KEY), 10) || 0;
+                window.sessionStorage.removeItem(FOCUS_KEY);
+            } catch (e) {
+                return;
+            }
+            if (Date.now() - added < FOCUS_SECONDS * 1000) { focusOnPage(); }
+        }
+
+        // For a shopper who has closed the popup. Hyvä's place for messages reads HTML, so the text is escaped.
+        function showOnPage(text) {
+            var holder = document.createElement('div');
+            holder.textContent = text;
+            if (typeof window.dispatchMessages === 'function') {
+                window.dispatchMessages([{ type: 'error', text: holder.innerHTML }]);
+            }
+        }
+
+        // Whether a variant exists that has all these values.
+        function canBuy(combinations, chosen) {
+            return combinations.some(function (combination) {
+                return Object.keys(chosen).every(function (id) {
+                    return String(combination[id]) === chosen[id];
+                });
+            });
+        }
+
+        // Each select offers what goes with the selects before it. A choice that no longer fits is taken back.
+        function limitChoices(gift) {
+            var chosen = {};
+            gift.options.forEach(function (option) {
+                option.values.forEach(function (value) {
+                    var wanted = Object.assign({}, chosen);
+                    wanted[option.id] = value.id;
+                    value.isUnavailable = !canBuy(gift.combinations, wanted);
+                    value.text = value.isUnavailable
+                        ? fill(freeGiftPopupLabels.unavailable, value.label)
+                        : value.label;
+                    if (value.isUnavailable && option.value === value.id) { option.value = ''; }
+                });
+                if (option.value !== '') { chosen[option.id] = option.value; }
+            });
+        }
+
+        // The server's gift, as the template shows it, with nothing chosen yet.
+        function prepareGift(ruleId, gift, index) {
+            var prepared = {
+                sku: gift.sku,
+                name: gift.name || gift.sku,
+                description: gift.description || '',
+                imageUrl: /^https?:\/\//i.test(gift.image_url) ? gift.image_url : '',
+                inStock: !!gift.in_stock,
+                isSoldOut: !gift.in_stock,
+                combinations: gift.combinations || [],
+                options: (gift.options || []).map(function (option) {
+                    var fieldId = ['freegift', ruleId, index, option.id].join('-');
+                    return {
+                        id: String(option.id),
+                        label: option.label,
+                        fieldId: fieldId,
+                        errorId: fieldId + '-error',
+                        error: fill(freeGiftPopupLabels.chooseOption, option.label),
+                        value: '',
+                        isMissing: false,
+                        values: option.values.map(function (value) {
+                            return {
+                                id: String(value.id),
+                                label: value.label,
+                                text: value.label,
+                                isUnavailable: false
+                            };
+                        })
+                    };
+                })
+            };
+            limitChoices(prepared);
+            return prepared;
+        }
+
+        restoreFocus();
+        // The browser's Back button can bring this page back as it was left, with the cart from before the add.
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted && page.isLeaving) { window.location.reload(); }
+        });
+
+        // No name of this component may also be a name of window, such as "open" or "close": where Alpine does not
+        // find a name in a component it looks in window, and a dialog with x-show="open" is then shown.
         Alpine.data('freeGiftPopup', function () {
             return {
+                root: null,
                 ruleId: 0,
                 popupUrl: '',
                 addUrl: '',
-                giftQty: 1,
-                giftsTaken: 0,
-                // The server renders no popup for a rule already at its limit, so a component starts open to adds.
-                limitReached: false,
+                cartUrl: '',
                 formKey: '',
+                isDialogOpen: false,
+                loadedGifts: null,
                 gifts: [],
-                fetched: false,
-                selectedOptions: {},
-                open: false,
                 loading: false,
                 adding: false,
+                canRetry: false,
                 statusMessage: '',
-                statusError: false,
-                _closeTimer: null,
+                statusKind: 'info',
+                keydownHandler: null,
 
                 init: function () {
-                    var self = this;
-                    self.readConfig();
-
-                    // FOCUS TRAP AND SCROLL LOCK, HAND-ROLLED.
-                    //
-                    // `x-trap.noscroll="open"` is not used: x-trap belongs to Alpine's Focus
-                    // plugin, which is NOT installed, and no file in the Hyvä theme uses it.
-                    // Without the plugin Alpine logs "You can't use [x-trap] without first
-                    // installing the Focus plugin" and does nothing: no focus trap on a dialog a
-                    // shopper has to make a choice in, and no scroll lock behind it.
-                    //
-                    // Implemented here rather than by shipping the plugin, because the LUMA
-                    // template already hand-rolls exactly this (openDialog/trapFocus in
-                    // FreeGift/view/frontend/templates/cart/gift-popup.phtml) and requiring a
-                    // merchant to add an Alpine plugin to their theme build to make our modal
-                    // accessible is a cost we would be exporting.
-                    self.$watch('open', function (isOpen) {
-                        if (isOpen) { self.trapFocus(); } else { self.releaseFocus(); }
-                    });
-                },
-
-                readConfig: function () {
                     var data = this.$el.dataset;
+                    this.root = this.$el;
                     this.ruleId = parseInt(data.ruleId, 10) || 0;
                     this.popupUrl = data.popupUrl || '';
                     this.addUrl = data.addUrl || '';
-                    this.giftQty = parseInt(data.giftQty, 10) || 1;
+                    this.cartUrl = data.cartUrl || window.location.href.split('#')[0];
                     this.formKey = data.formKey || '';
-                    this.giftsTaken = parseInt(data.giftsTaken, 10) || 0;
                 },
 
-                _lastFocus: null,
-                _keydownHandler: null,
-
-                focusableInDialog: function () {
-                    var root = this.$refs.dialog;
-                    if (!root) { return []; }
-                    return Array.prototype.slice.call(root.querySelectorAll(
-                        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
-                    )).filter(function (el) { return el.offsetParent !== null; });
+                // Hyvä replaces the cart when it changes, for example in another tab, also under an open dialog.
+                // The new cart has a button of its own for the same rule.
+                destroy: function () {
+                    var trigger;
+                    if (!this.isDialogOpen) { return; }
+                    this.releaseFocus();
+                    this.isDialogOpen = false;
+                    page.openRule = null;
+                    trigger = document.querySelector(
+                        '.freegift-popup-root[data-rule-id="' + this.ruleId + '"] [data-freegift-trigger]'
+                    );
+                    if (trigger) { trigger.focus(); } else { focusOnPage(); }
+                    if (page.isCartOld) { loadCartPage(this.cartUrl); }
                 },
 
+                titleId: function () { return 'freegift-dialog-title-' + this.ruleId; },
+
+                openDialog: function () {
+                    var self = this;
+                    page.openRule = self.ruleId;
+                    self.isDialogOpen = true;
+                    self.trapFocus();
+                    // The dialog is in the page now. Its messages are read out because they come after it.
+                    self.$nextTick(function () {
+                        if (!self.isDialogOpen) { return; }
+                        self.focusOnTitle();
+                        if (self.loadedGifts) { self.showGifts(); } else { self.loadGifts(); }
+                    });
+                },
+
+                closeDialog: function () {
+                    var trigger;
+                    if (!this.isDialogOpen) { return; }
+                    this.releaseFocus();
+                    this.isDialogOpen = false;
+                    page.openRule = null;
+                    this.gifts = [];
+                    this.canRetry = false;
+                    this.showStatus('', 'info');
+                    trigger = this.root.querySelector('[data-freegift-trigger]');
+                    if (trigger) { trigger.focus(); }
+                    if (page.isCartOld) { loadCartPage(this.cartUrl); }
+                },
+
+                focusOnTitle: function () {
+                    var title = document.getElementById(this.titleId());
+                    if (title) { focusOn(title); }
+                },
+
+                // Alpine's x-trap needs its Focus plugin, which Hyvä does not have.
                 trapFocus: function () {
                     var self = this;
-                    self._lastFocus = document.activeElement;
                     document.body.style.overflow = 'hidden';
-
-                    self._keydownHandler = function (event) {
-                        if (event.key !== 'Tab') { return; }
-                        var focusable = self.focusableInDialog();
-                        if (focusable.length === 0) { return; }
-                        var first = focusable[0];
-                        var last = focusable[focusable.length - 1];
-                        if (event.shiftKey && document.activeElement === first) {
-                            event.preventDefault();
-                            last.focus();
-                        } else if (!event.shiftKey && document.activeElement === last) {
-                            event.preventDefault();
-                            first.focus();
-                        }
+                    self.keydownHandler = function (event) {
+                        if (event.key === 'Escape') { self.closeDialog(); }
+                        if (event.key === 'Tab') { self.keepFocusInside(event); }
                     };
-                    document.addEventListener('keydown', self._keydownHandler);
-
-                    self.$nextTick(function () {
-                        var focusable = self.focusableInDialog();
-                        if (focusable.length > 0) { focusable[0].focus(); }
-                    });
+                    document.addEventListener('keydown', self.keydownHandler);
                 },
 
                 releaseFocus: function () {
                     document.body.style.overflow = '';
-                    if (this._keydownHandler) {
-                        document.removeEventListener('keydown', this._keydownHandler);
-                        this._keydownHandler = null;
-                    }
-                    if (this._lastFocus && typeof this._lastFocus.focus === 'function') {
-                        this._lastFocus.focus();
-                    }
-                    this._lastFocus = null;
+                    document.removeEventListener('keydown', this.keydownHandler);
+                    this.keydownHandler = null;
                 },
 
-                destroy: function () {
-                    clearTimeout(this._closeTimer);
-                    // Hyvä replaces the cart DOM on every cart refresh, so this component is
-                    // torn down and rebuilt constantly. Releasing here matters: a teardown
-                    // while the dialog was open would otherwise leave document.body locked at
-                    // overflow:hidden with no component left to unlock it.
-                    this.releaseFocus();
+                // Keep the focus in the open dialog, from wherever it is.
+                keepFocusInside: function (event) {
+                    var dialog = this.root.querySelector('[role="dialog"]');
+                    var active = document.activeElement;
+                    var side = event.shiftKey ? 2 : 4; // DOCUMENT_POSITION_PRECEDING and _FOLLOWING
+                    var focusable = dialog ? Array.prototype.slice.call(dialog.querySelectorAll(FOCUSABLE)) : [];
+                    var isNextInside = focusable.length > 0 && dialog.contains(active)
+                        && focusable.some(function (element) {
+                            return active.compareDocumentPosition(element) & side;
+                        });
+                    if (isNextInside || focusable.length === 0) { return; }
+                    event.preventDefault();
+                    focusable[event.shiftKey ? focusable.length - 1 : 0].focus();
                 },
 
-                sanitiseImageUrl: function (url) {
-                    return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : '';
+                showStatus: function (text, kind) {
+                    this.statusMessage = text;
+                    this.statusKind = kind;
                 },
-
-                // Names the Alpine attributes below use. Each one reads component state, or the
-                // x-for's current `gift` / `option`, and returns what the attribute needs.
-                triggerVisible: function () { return !this.limitReached; },
-
-                close: function () { this.open = false; },
-
-                titleId: function () { return 'freegift-dialog-title-' + this.ruleId; },
 
                 statusClass: function () {
-                    return this.statusError
-                        ? 'bg-red-50 border border-red-200 text-red-700'
-                        : 'bg-green-50 border border-green-200 text-green-700';
+                    if (this.statusMessage === '') { return ''; }
+                    if (this.statusKind === 'error') {
+                        return 'rounded p-3 mb-4 text-sm bg-red-50 border border-red-200 text-red-700';
+                    }
+                    if (this.statusKind === 'success') {
+                        return 'rounded p-3 mb-4 text-sm bg-green-50 border border-green-200 text-green-700';
+                    }
+                    return 'text-gray-500 text-sm py-4 text-center';
                 },
 
-                showEmpty: function () { return !this.loading && this.gifts.length === 0; },
-
-                showList: function () { return !this.loading; },
-
-                noGiftsLabel: function () { return freeGiftPopupLabels.noGifts; },
-
-                giftImageUrl: function () { return this.sanitiseImageUrl(this.gift.image_url); },
-
-                giftName: function () { return this.gift.name || this.gift.sku; },
-
-                hasOptions: function () {
-                    return this.gift.product_type === 'configurable'
-                        && Array.isArray(this.gift.options)
-                        && this.gift.options.length > 0;
+                loadGifts: function () {
+                    var self = this;
+                    self.gifts = [];
+                    self.canRetry = false;
+                    self.showStatus(freeGiftPopupLabels.loading, 'info');
+                    if (self.loading) { return; }
+                    self.loading = true;
+                    post(self.popupUrl, { 'form_key': self.formKey, 'rule_id': self.ruleId }).then(function (result) {
+                        self.loading = false;
+                        if (isSuccess(result) && Array.isArray(result.data)) { self.loadedGifts = result.data; }
+                        if (!self.isDialogOpen) { return; }
+                        if (self.loadedGifts) { self.showGifts(); } else { self.showLoadFailure(result); }
+                    });
                 },
 
+                retry: function () {
+                    // The button goes away, so the focus goes to the heading first.
+                    this.focusOnTitle();
+                    this.loadGifts();
+                },
+
+                showGifts: function () {
+                    var ruleId = this.ruleId;
+                    this.gifts = this.loadedGifts.map(function (gift, index) {
+                        return prepareGift(ruleId, gift, index);
+                    });
+                    this.showStatus(this.gifts.length ? '' : freeGiftPopupLabels.noGifts, 'info');
+                },
+
+                // The server's own text is a reason that a second try does not change, for example an ended offer.
+                showLoadFailure: function (result) {
+                    var reason = result.status >= 400 && result.status < 500 ? errorOf(result) : '';
+                    this.showStatus(reason || freeGiftPopupLabels.loadFailed, 'error');
+                    this.canRetry = reason === '';
+                },
+
+                // The methods below read the x-for's current `gift` and `option`.
                 onOptionChange: function (event) {
-                    this.setOption(this.gift.sku, this.option.id, event.target.value);
+                    this.option.value = event.target.value;
+                    if (this.option.value !== '') { this.option.isMissing = false; }
+                    limitChoices(this.gift);
                 },
-
-                addDisabled: function () {
-                    return this.adding || !this.gift.in_stock || !this.canAdd(this.gift);
-                },
-
-                outOfStock: function () { return !this.gift.in_stock; },
 
                 addThisGift: function () { this.addGift(this.gift); },
 
-                openDialog: function () {
-                    this.open = true;
-                    // Once per component lifetime. A component torn down by a cart refresh and
-                    // rebuilt starts again with fetched=false, which is correct: its data may be
-                    // stale by then, and it still costs nothing until the shopper opens it.
-                    if (!this.fetched) { this.fetchGifts(); }
-                },
-
-                fetchGifts: function () {
-                    var self = this;
-                    self.loading = true;
-                    self.fetched = true;
-
-                    var body = new FormData();
-                    body.append('form_key', self.formKey);
-                    body.append('rule_id', String(self.ruleId));
-
-                    fetch(self.popupUrl, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                        body: body
-                    }).then(function (response) {
-                        if (!response.ok) { return null; }
-                        return response.json();
-                    }).then(function (data) {
-                        self.loading = false;
-                        if (!Array.isArray(data) || data.length === 0) { return; }
-                        self.gifts = data;
-                        // Deliberately does NOT open the dialog. The shopper opens it
-                        // with the trigger button. Auto-opening on load put an overlay
-                        // over the whole cart page for every shopper.
-                    }).catch(function () {
-                        self.loading = false;
+                // Name each option without a value at its field and in the live region, and go to the first.
+                areOptionsChosen: function (gift) {
+                    var missing = gift.options.filter(function (option) { return option.value === ''; });
+                    missing.forEach(function (option) { option.isMissing = true; });
+                    if (missing.length === 0) { return true; }
+                    this.showStatus(missing.map(function (option) { return option.error; }).join(' '), 'error');
+                    this.$nextTick(function () {
+                        var field = document.getElementById(missing[0].fieldId);
+                        if (field) { field.focus(); }
                     });
-                },
-
-                setOption: function (sku, optionId, value) {
-                    if (!this.selectedOptions[sku]) {
-                        this.selectedOptions[sku] = {};
-                    }
-                    this.selectedOptions[sku][String(optionId)] = value;
-                },
-
-                canAdd: function (gift) {
-                    if (gift.product_type !== 'configurable') { return true; }
-                    if (!Array.isArray(gift.options) || gift.options.length === 0) { return true; }
-                    var skuOpts = this.selectedOptions[gift.sku] || {};
-                    return gift.options.every(function (opt) {
-                        return !!skuOpts[String(opt.id)];
-                    });
+                    return false;
                 },
 
                 addGift: function (gift) {
                     var self = this;
+                    var fields = {
+                        'form_key': self.formKey,
+                        'rule_id': self.ruleId,
+                        'sku': gift.sku,
+                        'qty': '1',
+                        // The page loads again after the add, and shows the server's message then.
+                        'cart_page': '1'
+                    };
+                    if (self.adding || page.isLeaving || gift.isSoldOut) { return; }
+                    self.showStatus('', 'info');
+                    if (!self.areOptionsChosen(gift)) { return; }
+                    gift.options.forEach(function (option) {
+                        fields['selected_options[' + option.id + ']'] = option.value;
+                    });
+                    self.adding = true;
+                    post(self.addUrl, fields).then(function (result) { self.handleAdded(result); });
+                },
 
-                    if (!self.canAdd(gift)) {
-                        self.statusMessage = freeGiftPopupLabels.selectOptions;
-                        self.statusError = true;
+                handleAdded: function (result) {
+                    var isAdded = isSuccess(result) && Number(result.data.added) > 0;
+                    var text = isAdded ? result.data.message || '' : errorOf(result) || freeGiftPopupLabels.addFailed;
+                    if (this.isDialogOpen) {
+                        this.showStatus(text, isAdded ? 'success' : 'error');
+                    } else if (!isAdded) {
+                        showOnPage(text);
+                    }
+                    if (!isAdded) {
+                        this.adding = false;
                         return;
                     }
-
-                    if (!gift.in_stock || self.adding) { return; }
-
-                    self.adding = true;
-                    self.statusMessage = '';
-                    self.statusError = false;
-
-                    var body = new FormData();
-                    body.append('form_key', self.formKey);
-                    body.append('rule_id', String(self.ruleId));
-                    body.append('sku', gift.sku || '');
-                    body.append('qty', '1');
-
-                    var opts = self.selectedOptions[gift.sku] || {};
-                    Object.keys(opts).forEach(function (attrId) {
-                        body.append('selected_options[' + attrId + ']', opts[attrId]);
-                    });
-
-                    fetch(self.addUrl, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                        body: body
-                    }).then(function (response) {
-                        if (response.status === 429) {
-                            self.statusMessage = freeGiftPopupLabels.rateLimited;
-                            self.statusError = true;
-                            self.adding = false;
-                            return null;
-                        }
-                        if (!response.ok) {
-                            self.statusMessage = freeGiftPopupLabels.addFailed;
-                            self.statusError = true;
-                            self.adding = false;
-                            return null;
-                        }
-                        return response.json();
-                    }).then(function (data) {
-                        if (!data) { return; }
-                        if (typeof data.error === 'string' && data.error) {
-                            self.statusMessage = data.error;
-                            self.statusError = true;
-                            self.adding = false;
-                            return;
-                        }
-                        self.statusMessage = freeGiftPopupLabels.addSuccess;
-                        self.statusError = false;
-                        self.adding = false;
-                        // The server says how many gift lines of the rule the cart holds now; at the
-                        // rule's Gift Quantity the next add would be refused, so withdraw the trigger.
-                        if (typeof data.gifts_taken === 'number') {
-                            self.giftsTaken = data.gifts_taken;
-                        }
-                        if (data.limit_reached === true) {
-                            self.limitReached = true;
-                        }
-                        window.dispatchEvent(new CustomEvent('reload-customer-section-data', {detail: {}}));
-                        self._closeTimer = setTimeout(function () { self.open = false; }, 800);
-                    }).catch(function () {
-                        self.statusMessage = freeGiftPopupLabels.addFailed;
-                        self.statusError = true;
-                        self.adding = false;
-                    });
+                    page.isCartOld = true;
+                    // With the dialog of another rule open, the page waits until the shopper closes that.
+                    if (page.openRule === null || this.isDialogOpen) { loadCartPage(this.cartUrl); }
                 }
             };
         });
@@ -337,83 +429,59 @@ $popupLabels = json_encode(
 
 <script>
     window.addEventListener('alpine:init', function () {
+        // The message of each rule's bar that the shopper has had. Null until the page has shown its first bars.
+        var shownMessages = null;
+
+        function messageOf(bar) {
+            return String((bar.is_met ? bar.message_met : bar.message) || '');
+        }
+
+        // Read out what changed. The bars a page starts with are read with the page, so they are not read out.
+        function announce(bars) {
+            var announcer = document.getElementById('freegift-announcements');
+            var messages = {};
+            var changed = [];
+            bars.forEach(function (bar) {
+                var message = messageOf(bar);
+                messages[bar.rule_id] = message;
+                if (shownMessages !== null && shownMessages[bar.rule_id] !== message) { changed.push(message); }
+            });
+            shownMessages = messages;
+            if (announcer && changed.length > 0) { announcer.textContent = changed.join(' '); }
+        }
+
         Alpine.data('freeGiftProgressBar', function () {
             return {
-                barStateUrl: '',
                 sectionKey: '',
+                renderedAt: 0,
                 bars: [],
-                fallbackAttempted: false,
 
-                // NO FETCH here - but not nothing either. Hyva dispatches
-                // private-content-loaded once per page load and after cart POSTs. When the cart
-                // DOM is REPLACED in between, Alpine builds a fresh component with bars: [] and
-                // no event is coming, so a listener-only component renders an empty bar until
-                // the shopper does something else.
-                // So init() seeds from the SAME payload the event carries, read straight out of
-                // Hyva's mage-cache-storage. That is a synchronous localStorage read: no request,
-                // no round trip. The event listener still handles every later update.
-                init: function () { this.readConfig(); this.seedFromStorage(); },
-
-                readConfig: function () {
+                // The bars come with the HTML of the page and of every new cart Hyvä puts in it. They need no
+                // request, and nothing from the browser's storage, which may be older than the page.
+                init: function () {
                     var data = this.$el.dataset;
-                    this.barStateUrl = data.barStateUrl || '';
+                    var rendered = this.$el.querySelector('[data-freegift-rendered]');
                     this.sectionKey = data.sectionKey || '';
+                    this.renderedAt = parseInt(data.renderedAt, 10) || 0;
+                    this.showBars(JSON.parse(data.bars || '[]'));
+                    // The same bars, drawn by the server. Alpine draws them from here on.
+                    if (rendered) { rendered.remove(); }
                 },
 
-                seedFromStorage: function () {
-                    var raw;
-                    try {
-                        raw = window.localStorage.getItem('mage-cache-storage');
-                    } catch (e) {
-                        // Private mode, or storage disabled: wait for the event.
-                        return;
-                    }
-                    if (!raw) { return; }
-
-                    var data;
-                    try { data = JSON.parse(raw); } catch (e) { return; }
-
-                    var section = data && data[this.sectionKey];
-                    if (section && Array.isArray(section.bars)) {
-                        this.bars = section.bars;
-                    }
+                showBars: function (bars) {
+                    this.bars = bars;
+                    announce(bars);
                 },
 
-                // Bound as @private-content-loaded.window="onPrivateContent", so it receives the
-                // event. Hyva hands the WHOLE section payload to every listener; each component
-                // takes its own key. The key is absent (not empty) when this shopper's cached
-                // payload predates the section - which is a different situation from "no bars
-                // apply", and only the first of the two deserves a network call.
+                // Bound as @private-content-loaded.window="onPrivateContent". Hyvä hands the data of all sections
+                // to every listener, on a page load often from the browser's storage. `data_id` is the time at which
+                // the server made a section: one from before this page would bring an old amount back.
                 onPrivateContent: function (event) {
                     var data = event && event.detail ? event.detail.data : null;
-                    if (!data || typeof data !== 'object') { return; }
-
-                    var section = data[this.sectionKey];
-                    if (section && Array.isArray(section.bars)) {
-                        this.bars = section.bars;
-                        return;
-                    }
-
-                    this.fetchBarsOnce();
-                },
-
-                fetchBarsOnce: function () {
-                    if (this.fallbackAttempted) { return; }
-                    this.fallbackAttempted = true;
-
-                    var self = this;
-                    fetch(self.barStateUrl, {
-                        method: 'GET',
-                        credentials: 'same-origin',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                    }).then(function (response) {
-                        if (!response.ok) { return null; }
-                        return response.json();
-                    }).then(function (data) {
-                        if (Array.isArray(data)) {
-                            self.bars = data;
-                        }
-                    }).catch(function () {});
+                    var section = data ? data[this.sectionKey] : null;
+                    if (!section || !Array.isArray(section.bars)) { return; }
+                    if (Number(section.data_id) < this.renderedAt) { return; }
+                    this.showBars(section.bars);
                 },
 
                 // Per-bar values for the x-for below; `this.bar` is the loop's current bar.
@@ -430,7 +498,7 @@ $popupLabels = json_encode(
                 },
 
                 barMessage: function () {
-                    return this.bar.is_met ? this.bar.message_met : this.bar.message;
+                    return messageOf(this.bar);
                 },
 
                 fillClass: function () {

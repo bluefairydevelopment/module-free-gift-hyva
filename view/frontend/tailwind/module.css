@@ -39,5 +39,4 @@
  * cannot see or click the cart underneath. */
 @source inline("bg-black/50");
 @source inline("inset-0");
-@source inline("z-40");
 @source inline("z-50");

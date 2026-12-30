@@ -9,10 +9,29 @@
   *Customer Selects Gift* rule, the button "Choose your free gift" stayed hidden until the page was
   reloaded, in stores with Hyvä's strict Content Security Policy (the `Hyva/default-csp` theme). It
   now shows at once, opens and adds the gift.
+- **The progress bar stays after an add and shows no old amount.** After a gift was added, or a quantity changed, the bar
+  was gone for a moment. After a page load it could show the amount from before the last change. Now the server draws
+  the bar with the cart, and the page does not move when its script starts.
+- **After an add the gift is in the cart and the totals are right.** The browser now loads the cart page, as Hyvä does when a
+  shopper removes an item. The page did not always renew itself before. The popup says
+  "added" only when a gift was added, and how many when it was not all of them.
+- **The popup says why a gift is not added**, in the words of the store. It gave one general text for most reasons.
+- **The popup says when the gifts could not be loaded, and has a button *Try again*.** It said that there were no gifts.
+- **Sizes and colours that cannot be bought can no longer be chosen in the popup.** They are marked "(not available)".
+- **The button is shown only when there is a gift to choose.** It was there for a rule whose gifts could not be offered,
+  and opened an empty popup.
+- **With two popups on one cart page, one no longer closes or changes the other.**
+- **The popup no longer covers the cart when you switch *Enable Free Gift* to Yes.** In a theme without the strict
+  Content Security Policy, a shopper who had the cart open at that moment and then changed it got the open popup over
+  the cart and could not close it.
+- **The popup and the progress bar are easier to use with a keyboard or a screen reader.** Closing the popup puts the focus back on
+  the button, and after an add it is on the heading of the cart page. The Close button shows its focus and has a darker
+  icon. A missing option is named at its field. Messages of the popup and changes of the bar are read out.
+- **Long gift names are no longer cut off.** They wrap, also on a narrow screen.
 - **A countdown that starts while the shopper has the cart open runs.** If you switched on a rule
   with a countdown at that moment, the shopper's next change to the cart showed an empty countdown
   until the page was reloaded, with every Hyvä theme.
-- **The minicart says that a gift is free.** With version 1.2.6 of the core module, a gift line in the minicart has the
+- **The minicart says that a gift is free.** A gift line in the minicart has the
   text "Free gift — no charge" among its details, as it has in the cart. The package now names Magento's Checkout module as a requirement.
 - **The countdown leaves nothing behind when the cart is updated.** Each update used to leave a
   listener on the page.
@@ -27,12 +46,16 @@
   yellow box, and the gift popup had no dark background behind it and no limit to its width. Building the theme's
   stylesheet again did not help. Now it does. Themes with Tailwind 4 look as before.
 
-After the update, run steps 3 and 5 of the installation in the README, as after any update. If your theme is built with
-Tailwind 3, run step 4 before step 5, to build the theme's stylesheet again. With Tailwind 4 you do not need to: no style
-has changed there. If your theme has its own copy of
+### Changed
+
+- **This version needs version 1.2.6 of the core module.** Update both together. The popup asks the core for things that
+  earlier versions do not have.
+
+After the update, run steps 3, 4 and 5 of the installation in the README. Step 4 builds your theme's stylesheet again. It
+is needed with Tailwind 3 and with Tailwind 4, because the popup and the bar have new styles. If your theme has its own copy of
 `cart/gift-popup.phtml`, `cart/progress-bar.phtml` or `widget/countdown.phtml` of this extension, it
 works as before, without these corrections: the README says under *Alpine.js Component Extension*
-where the scripts are now.
+where the scripts are now, and why to make a new copy.
 
 ### Documentation
 
@@ -48,6 +71,7 @@ where the scripts are now.
 - Tests check that the cart page has the three scripts outside the part Hyvä replaces, that they are there
   when no rule is met, that nothing is printed with *Enable Free Gift* at No, and that two countdowns on a page
   register their script once.
+- Tests run the scripts of the popup and the bar with every kind of answer the store can give, and draw both templates.
 - Tests check which template a countdown gets: in a Hyvä theme, in a Luma theme, with a template of its own, and with
   a theme's copy of the default one. They do the same with the paths Magento has when *Minify Html* is Yes.
 - A test keeps the class lists for Tailwind 3 and Tailwind 4 equal. For this version we also built Hyvä's default themes 1.3.24

@@ -22,7 +22,6 @@ module.exports = {
         'text-red-700',
         'bg-black/50',
         'inset-0',
-        'z-40',
         'z-50'
     ]
 };

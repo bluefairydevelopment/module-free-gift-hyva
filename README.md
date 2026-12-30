@@ -14,7 +14,7 @@ Hyvä **Theme** companion for BlueFairy_FreeGift (a storefront built on `Hyva_Th
 
 | Requirement | Version |
 |------------|---------|
-| BlueFairy_FreeGift (core module) | Required, version 1.2 or later (`bluefairy/module-free-gift ^1.2`): the countdown's store-time-zone end of day, its cache tag, the Countdown End Date precedence and the `GiftLabel` badge block this page describes are in the base from 1.2.0 |
+| BlueFairy_FreeGift (core module) | Required, version 1.2.6 or later (`bluefairy/module-free-gift ^1.2.6`). The gift popup asks the core which rules have a gift to choose, and which sizes and colours can be bought. Versions before 1.2.6 cannot answer that. Update both packages together |
 | Hyva_Theme | Required (`hyva-themes/magento2-theme-module ^1.3.11`, as `composer.json` declares). The templates work under Hyvä's strict Content Security Policy (the `Hyva/default-csp` theme) and on the plain `Hyva/default` theme |
 | Magento 2 | 2.4.8 or 2.4.9 (`magento/framework ~103.0.8`) |
 | PHP | 8.3, 8.4 or 8.5 (PHP 8.5 on Magento 2.4.9 only) |
@@ -28,7 +28,7 @@ Hyvä **Theme** companion for BlueFairy_FreeGift (a storefront built on `Hyva_Th
 ### 1. Require the package
 
 This companion is free and on public Packagist. The core module it extends,
-`bluefairy/module-free-gift` (`^1.2`), is a paid extension. Install it first, from
+`bluefairy/module-free-gift` (`^1.2.6`), is a paid extension. Install it first, from
 wherever you bought it: your Private Packagist repository, or the Adobe Commerce Marketplace with your
 Marketplace access keys. Without that, `composer require` stops because it cannot find the package.
 
@@ -97,14 +97,16 @@ Everything below is read from the templates in `view/frontend/templates/` and th
 For a *Customer Selects Gift* rule that applies to the cart. The button also shows, without a reload, when a change on the
 cart page makes the cart earn the gift, and it goes when the cart no longer does:
 
-- **Fetches the rule's gifts when the shopper first opens it** (`openDialog()` -> `fetchGifts()`, a POST to `bluefairy_freegift/cart/giftpopup`), not on component init, and never on a timer.
-- **Never opens by itself** — the shopper opens it with its trigger button (auto-opening put an overlay over the cart on every load).
-- **Shows each gift's** image, name (its SKU when it has no name) and description.
-- **Configurable gifts** — one select per option; *Add to Cart* stays disabled until every option is chosen (`canAdd()`), and for a gift out of stock.
+- **The button is there only when there is something to choose.** The server leaves it out when the shopper has as many gifts as the rule's *Gift Quantity* allows, and when none of its gifts can be offered in this store.
+- **Asks for the gifts when the shopper opens it** (`openDialog()` -> `loadGifts()`, a POST to `bluefairy_freegift/cart/giftpopup`), once, and not before.
+- **Never opens by itself.** The dialog is not on the page until the shopper opens it.
+- **Shows each gift's** image, name (its SKU when it has no name) and description. Long names wrap.
+- **Configurable gifts**: one select per option. A value that cannot be bought with the choices before it is marked "(not available)" and cannot be chosen.
 - **Adds by POST** (`addGift()`, to `bluefairy_freegift/cart/giftadd`) with the gift's SKU and chosen options, and the form key the view model renders into the component.
-- **Withdraws its trigger at the rule's Gift Quantity** — for a rule whose limit is already reached this template renders nothing on the page (the base module's Luma template renders a hidden wrapper marked `data-limit-reached` instead); after an add the component takes the count of gifts from the store's answer to the add (`gifts_taken`, `limit_reached`) and hides the trigger when the limit is reached.
-- **On success** dispatches `reload-customer-section-data` (so Hyvä refreshes the cart sections) and closes after 0.8 s; a failure is shown in the dialog.
-- **Accessibility** — focus is kept inside the open dialog and returned when it closes.
+- **After an add** the browser loads the cart page, as Hyvä does when a shopper removes an item. The gift, the totals and everything that your theme or another extension shows there are then right, and the page shows the message of the store: that the gift was added, or how many were.
+- **When a gift is not added**, the dialog stays open and says why, in the words of the store. When the gifts cannot be loaded it says that, with a button *Try again*. "No gifts available right now." is shown only when the store answers that there are none.
+- **Two rules on one page** do not disturb each other: an answer for one popup never closes or changes the other.
+- **Accessibility**: focus is kept inside the open dialog and returned to the button when it closes. After an add it is on the heading of the cart page. An option without a choice is named at its field, and gets the focus. Messages are read out by a screen reader.
 
 Styling: a fixed overlay `bg-black/50` behind a white, rounded, `shadow-2xl` card (`max-w-lg`); success and error messages in green / red panels; disabled buttons at half opacity.
 
@@ -114,14 +116,12 @@ Styling: a fixed overlay `bg-black/50` behind a white, rounded, `shadow-2xl` car
 
 How close the cart is to each applicable rule's threshold.
 
-- **No fetch on init.** `init()` seeds the bars from Hyvä's stored customer-section data
-  (`mage-cache-storage`, section `bluefairy_freegift_bars`) - a localStorage read, no request.
-- **Updates on `private-content-loaded`** - the event Hyvä dispatches on every page load and
-  after every cart POST, carrying the same section. There is no timer and no debounce.
-- **One fallback request** (`GET bluefairy_freegift/cart/barstate`), at most once per component,
-  only when the event's payload has no section of ours at all (a shopper whose stored data
-  predates it). An empty bar list is an answer and does not trigger it.
-- **Message** — the rule's progress-bar message with the remaining amount, or the met message.
+- **Comes with the cart.** The server draws the bars in the HTML of the page, and in the new cart that Hyvä puts in the page after a change. The bar is there before any script runs, and nothing moves when the component takes over.
+- **Updates on `private-content-loaded`**, the event with which Hyvä hands out the customer sections (section
+  `bluefairy_freegift_bars`). Section data that was made before the page is left out: the browser may have kept it from an earlier page, with an old amount.
+- **No request of its own**, and no timer.
+- **Accessibility**: a change of the message is read out by a screen reader, once. The message a page starts with is not.
+- **Message**: the rule's progress-bar message with the remaining amount, or the met message.
 
 Styling: a grey track (`bg-gray-200`) with a **blue** fill (`bg-blue-600`) that turns **green** (`bg-green-600`) when the threshold is met, its width animated (`transition-all duration-500`); the panel is grey, green when met.
 
@@ -146,7 +146,7 @@ each in an inline flex wrapper. No JavaScript.
 
 ### Gift Label in the Minicart
 
-With version 1.2.6 of the core module, or later, Hyvä's minicart shows "Free gift — no charge" among the details of a gift line. The plugin `Plugin/CustomerData/GiftLabelInMinicart` puts it there: Hyvä would show the text of the core module as an error, in red.
+Hyvä's minicart shows "Free gift — no charge" among the details of a gift line. The plugin `Plugin/CustomerData/GiftLabelInMinicart` puts it there: Hyvä would show the text of the core module as an error, in red.
 
 ---
 
@@ -177,8 +177,8 @@ countdown block's default template when Hyvä says that the current theme is a H
 All components use Tailwind CSS classes. You can customize colors, spacing, and typography by overriding template files: copy a component template to your custom theme and modify the Tailwind class names.
 
 Example: change the progress bar's fill from blue to indigo:
-- Locate `bar.is_met ? 'bg-green-600' : 'bg-blue-600'` in `cart/components.phtml`.
-- Replace `bg-blue-600` with `bg-indigo-600` (a class new to your build needs the Tailwind build re-run; this module registers its templates with Hyvä's config generator, `Observer/RegisterModuleForHyvaConfig`).
+- Locate `is_met ? 'bg-green-600' : 'bg-blue-600'` in `cart/components.phtml`, and `$isMet ? 'bg-green-600' : 'bg-blue-600'` in `cart/progress-bar.phtml`.
+- In both, replace `bg-blue-600` with `bg-indigo-600` (a class new to your build needs the Tailwind build re-run; this module registers its templates with Hyvä's config generator, `Observer/RegisterModuleForHyvaConfig`).
 
 ### Alpine.js Component Extension
 
@@ -194,7 +194,9 @@ outside that part, while *Enable Free Gift* is Yes:
 
 A theme's own copy of an HTML template from before version 1.3.2 still has its script in it, and that script is the one
 used when the cart page loads with it. When the HTML first appears after a cart change, only the scripts in the table are
-there: move your changes to a copy of the script template.
+there. So make a new copy of the HTML template from this version, put your changes to the HTML in it, and move your
+changes to the script to a copy of the script template. A copy of `cart/gift-popup.phtml` from before version 1.3.2 does
+not fit the script of this version, and it still offers sizes and colours that cannot be bought.
 
 To extend or customize the Alpine.js behavior:
 
@@ -241,7 +243,7 @@ To extend or customize the Alpine.js behavior:
 **Solution:**
 1. Verify the rule has "Show Progress Bar" enabled in the admin.
 2. Check browser console (F12) for JavaScript errors in the `freeGiftProgressBar` component.
-3. The bar updates on Hyvä's `private-content-loaded` event (section `bluefairy_freegift_bars`), which Hyvä dispatches on every page load and after every cart POST: check the `bluefairy_freegift_bars` section is in the customer-data response.
+3. After a cart change Hyvä puts a new cart in the page, with its bar, or hands out the section `bluefairy_freegift_bars` with its `private-content-loaded` event: check that the section is in the answer to `customer/section/load`.
 4. Clear Magento cache: `php bin/magento cache:flush`.
 
 ### Countdown timer does not appear

@@ -4,10 +4,10 @@
  *
  * Free-gift popup — Hyva/Alpine.js storefront template.
  *
- * Renders one Alpine.js component per eligible customer_select rule. The
- * component fetches the available gifts from the giftpopup endpoint the first
- * time the shopper opens the popup, and POSTs to giftadd on "Add to Cart". On success it dispatches the Hyva standard
- * reload-customer-section-data event to refresh the cart section.
+ * Renders a button for each customer_select rule that has room for a gift and something to choose.
+ * The Alpine.js component behind it asks for the gifts when the shopper opens the popup, and sends
+ * the chosen one on "Add to Cart". After an add it loads the cart page, as Hyvä does when a shopper
+ * removes an item: whatever the theme or another extension shows on that page is then right too.
  *
  * The form key is server-rendered into the component's data attributes; the block
  * is declared cacheable="false" in the layout so session data is never stored.
@@ -36,197 +36,158 @@ if (!$viewModel->isEnabled()) {
     return;
 }
 
-$eligibleRules = $viewModel->getEligibleRules();
+$offeredRules = array_filter($viewModel->getRulesWithOffer(), static fn (array $rule): bool => $rule['offered']);
 
-if ($eligibleRules === []) {
+if ($offeredRules === []) {
     return;
 }
 
 $giftPopupUrl = $viewModel->getGiftPopupUrl();
 $giftAddUrl   = $viewModel->getGiftAddUrl();
+$cartUrl      = $viewModel->getCartUrl();
 $formKey      = $viewModel->getFormKey();
 ?>
 
-<?php foreach ($eligibleRules as $rule): ?>
+<?php foreach ($offeredRules as $rule): ?>
     <?php
-    // The shopper already holds the rule's Gift Quantity of gifts: another add would be
-    // refused, so the trigger is not offered at all.
-    if ($rule['limit_reached']) {
-        continue;
-    }
     $ruleId = (int) $rule['rule_id'];
     $defaultHeader = (string) __('Choose your free gift');
     $popupHeader = $rule['popup_header'] !== '' ? $rule['popup_header'] : $defaultHeader;
     $defaultBtn = (string) __('Add to Cart');
     $addBtnLabel = $rule['popup_add_button_label'] !== '' ? $rule['popup_add_button_label'] : $defaultBtn;
-    $giftQty = max(1, (int) $rule['gift_qty']);
     ?>
 <div x-data="freeGiftPopup"
      class="freegift-popup-root mb-4"
      data-rule-id="<?= $escaper->escapeHtmlAttr((string) $ruleId) ?>"
      data-popup-url="<?= $escaper->escapeHtmlAttr($giftPopupUrl) ?>"
      data-add-url="<?= $escaper->escapeHtmlAttr($giftAddUrl) ?>"
-     data-gift-qty="<?= (int) $giftQty ?>"
-     data-form-key="<?= $escaper->escapeHtmlAttr($formKey) ?>"
-     data-gifts-taken="<?= (int) $rule['gifts_taken'] ?>">
+     data-cart-url="<?= $escaper->escapeHtmlAttr($cartUrl) ?>"
+     data-form-key="<?= $escaper->escapeHtmlAttr($formKey) ?>">
 
-    <?php
-    /*
-     * THE TRIGGER IS RENDERED UNCONDITIONALLY, AND THAT IS THE POINT.
-     *
-     * Putting it inside `x-if="gifts.length > 0"` would force the component to fetch the
-     * whole gift list on init just to decide whether to draw a button — for every shopper
-     * on the cart page, opened or not. Hyvä replaces the cart DOM roughly every 2.5
-     * seconds, re-running init each time, so that would be 4 uncached POSTs per 10
-     * seconds per shopper, each loading every gift product and generating cache-resized
-     * image URLs.
-     *
-     * Whether this rule is offered at all is a SERVER-side fact — this block only renders
-     * for an eligible customer_select rule — so the button does not need the client to
-     * confirm it. The list is fetched on first open instead, and an empty result is shown
-     * as a message rather than prevented by hiding the button. That trade is deliberate:
-     * a rare "No gifts available right now." beats a permanent poll for everyone.
-     */
-    ?>
+    <?php /* The server knows whether there is something to choose, so the button does not wait for the gifts. */ ?>
     <button type="button"
             class="btn btn-primary w-full"
-            x-show="triggerVisible"
+            aria-haspopup="dialog"
+            data-freegift-trigger
             @click="openDialog">
         <?= $escaper->escapeHtml($popupHeader) ?>
     </button>
 
-    <div x-show="open"
-         x-cloak
-         class="fixed inset-0 z-40 bg-black/50"
-         @click.self="close"
-         aria-hidden="true"></div>
+    <?php /* In a template element: where the component is missing, for example after Enable Free Gift was switched
+             on under an open cart page, the dialog is not on the page at all. */ ?>
+    <template x-if="isDialogOpen">
+        <div role="dialog"
+             aria-modal="true"
+             :aria-labelledby="titleId"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+             @click.self="closeDialog">
+            <div class="relative bg-white rounded-lg shadow-2xl w-full max-w-lg overflow-y-auto"
+                 style="max-height: 90vh;">
 
-    <div x-show="open"
-         x-cloak
-         x-ref="dialog"
-         role="dialog"
-         aria-modal="true"
-         :aria-labelledby="titleId"
-         class="fixed inset-0 z-50 flex items-center justify-center p-4"
-         @keydown.escape.window="close">
-        <div class="relative bg-white rounded-lg shadow-2xl w-full max-w-lg overflow-y-auto"
-             style="max-height: 90vh;">
+                <button type="button"
+                        class="absolute top-3 right-3 p-1 text-gray-500 hover:text-gray-700"
+                        @click="closeDialog"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                         viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
 
-            <button type="button"
-                    class="absolute top-3 right-3 p-1 text-gray-400
-                           hover:text-gray-700 focus:outline-none"
-                    @click="close"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
-                     viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
+                <div class="p-6">
+                    <h2 :id="titleId"
+                        tabindex="-1"
+                        class="text-lg font-semibold text-gray-900 mb-4 pr-6 break-words">
+                        <?= $escaper->escapeHtml($popupHeader) ?>
+                    </h2>
 
-            <div class="p-6">
-                <h2 :id="titleId"
-                    class="text-lg font-semibold text-gray-900 mb-4 pr-6">
-                    <?= $escaper->escapeHtml($popupHeader) ?>
-                </h2>
+                    <?php /* Always there: a screen reader reads a change only in an element it knows. */ ?>
+                    <div :class="statusClass"
+                         role="status"
+                         aria-live="polite"
+                         x-text="statusMessage"></div>
 
-                <div x-show="statusMessage"
-                     :class="statusClass"
-                     class="rounded p-3 mb-4 text-sm"
-                     role="status"
-                     x-text="statusMessage"></div>
+                    <template x-if="canRetry">
+                        <button type="button" class="btn btn-secondary" @click="retry">
+                            <?= $escaper->escapeHtml(__('Try again')) ?>
+                        </button>
+                    </template>
 
-                <template x-if="loading">
-                    <p class="text-gray-500 text-sm py-4 text-center">
-                        <?= $escaper->escapeHtml(__('Loading gifts...')) ?>
-                    </p>
-                </template>
-
-                <template x-if="showEmpty">
-                    <p class="text-gray-500 text-sm py-4 text-center"
-                       x-text="noGiftsLabel"></p>
-                </template>
-
-                <template x-if="showList">
                     <div class="space-y-4">
                         <template x-for="gift in gifts" :key="gift.sku">
-                            <div class="flex gap-4 items-start p-3 border
-                                        border-gray-100 rounded-lg">
-                                <template x-if="gift.image_url">
-                                    <img :src="giftImageUrl"
-                                         :alt="gift.name"
+                            <div class="freegift-popup-item flex gap-4 items-start p-3 border
+                                        border-gray-100 rounded-lg"
+                                 :data-sku="gift.sku">
+                                <template x-if="gift.imageUrl">
+                                    <img :src="gift.imageUrl"
+                                         alt=""
                                          class="w-20 h-20 object-contain
                                                 flex-shrink-0 rounded border border-gray-100">
                                 </template>
 
                                 <div class="flex-1 min-w-0">
-                                    <p class="font-medium text-gray-900 truncate"
-                                       x-text="giftName"></p>
+                                    <p class="font-medium text-gray-900 break-words"
+                                       x-text="gift.name"></p>
 
-                                    <!--
-                                        The popup shows each gift's image, name and
-                                        description. x-text sets textContent, so the
-                                        merchant's copy renders as text, never as markup.
-                                    -->
+                                    <?php /* x-text: the merchant's copy is shown as text, never as markup. */ ?>
                                     <template x-if="gift.description">
-                                        <p class="mt-1 text-sm text-gray-600"
+                                        <p class="mt-1 text-sm text-gray-600 break-words"
                                            x-text="gift.description"></p>
                                     </template>
 
-                                    <template
-                                        x-if="hasOptions">
-                                        <div class="mt-2 space-y-2">
-                                            <template x-for="option in gift.options"
-                                                      :key="option.id">
-                                                <label class="block text-sm">
-                                                    <span class="font-medium text-gray-700"
-                                                          x-text="option.label"></span>
-                                                    <select
-                                                        class="mt-1 block w-full rounded
-                                                               border-gray-300 text-sm
-                                                               focus:border-blue-500
-                                                               focus:ring-blue-500"
-                                                        :data-option-id="option.id"
-                                                        @change="onOptionChange">
-                                                        <option value="">
-                                                            <?= $escaper->escapeHtml(
-                                                                __('-- Select --')
-                                                            ) ?>
-                                                        </option>
-                                                        <template x-for="val in option.values"
-                                                                  :key="val.id">
-                                                            <option :value="val.id"
-                                                                    x-text="val.label"></option>
-                                                        </template>
-                                                    </select>
-                                                </label>
-                                            </template>
+                                    <template x-for="option in gift.options" :key="option.id">
+                                        <div class="mt-2 text-sm">
+                                            <label class="block font-medium text-gray-700"
+                                                   :for="option.fieldId"
+                                                   x-text="option.label"></label>
+                                            <select class="mt-1 block w-full rounded border-gray-300 text-sm
+                                                           focus:border-blue-500 focus:ring-blue-500"
+                                                    aria-required="true"
+                                                    :id="option.fieldId"
+                                                    :data-option-id="option.id"
+                                                    :value="option.value"
+                                                    :aria-invalid="option.isMissing"
+                                                    :aria-describedby="option.errorId"
+                                                    @change="onOptionChange">
+                                                <option value="">
+                                                    <?= $escaper->escapeHtml(__('-- Select --')) ?>
+                                                </option>
+                                                <template x-for="val in option.values" :key="val.id">
+                                                    <option :value="val.id"
+                                                            :disabled="val.isUnavailable"
+                                                            x-text="val.text"></option>
+                                                </template>
+                                            </select>
+                                            <p :id="option.errorId" class="text-sm text-red-700">
+                                                <template x-if="option.isMissing">
+                                                    <span x-text="option.error"></span>
+                                                </template>
+                                            </p>
                                         </div>
                                     </template>
 
+                                    <?php /* Not disabled during an add: a disabled button loses the focus. */ ?>
                                     <button type="button"
-                                            class="mt-3 btn btn-primary text-sm px-4 py-2
+                                            class="mt-3 btn btn-primary text-sm px-4 py-2 aria-disabled:opacity-50
                                                    disabled:opacity-50 disabled:cursor-not-allowed"
-                                            :disabled="addDisabled"
+                                            :aria-disabled="adding"
+                                            :disabled="gift.isSoldOut"
                                             @click="addThisGift">
-                                        <template x-if="outOfStock">
-                                            <span>
-                                                <?= $escaper->escapeHtml(__('Out of stock')) ?>
-                                            </span>
+                                        <template x-if="gift.isSoldOut">
+                                            <span><?= $escaper->escapeHtml(__('Out of stock')) ?></span>
                                         </template>
-                                        <template x-if="gift.in_stock">
-                                            <span>
-                                                <?= $escaper->escapeHtml($addBtnLabel) ?>
-                                            </span>
+                                        <template x-if="gift.inStock">
+                                            <span><?= $escaper->escapeHtml($addBtnLabel) ?></span>
                                         </template>
                                     </button>
                                 </div>
                             </div>
                         </template>
                     </div>
-                </template>
+                </div>
             </div>
         </div>
-    </div>
+    </template>
 </div>
 <?php endforeach; ?>

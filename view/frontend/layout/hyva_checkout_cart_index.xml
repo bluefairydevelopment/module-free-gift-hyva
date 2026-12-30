@@ -34,6 +34,7 @@
             <block class="Magento\Framework\View\Element\Template"
                    name="bluefairy.freegift.hyva.progressbar"
                    after="bluefairy.freegift.hyva.countdown"
+                   cacheable="false"
                    template="BlueFairy_FreeGiftHyva::cart/progress-bar.phtml">
                 <arguments>
                     <argument name="view_model" xsi:type="object">BlueFairy\FreeGift\ViewModel\Cart\ProgressBar</argument>
