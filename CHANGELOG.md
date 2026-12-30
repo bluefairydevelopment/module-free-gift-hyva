@@ -12,6 +12,8 @@
 - **A countdown that starts while the shopper has the cart open runs.** If you switched on a rule
   with a countdown at that moment, the shopper's next change to the cart showed an empty countdown
   until the page was reloaded, with every Hyvä theme.
+- **The minicart says that a gift is free.** With version 1.2.6 of the core module, a gift line in the minicart has the
+  text "Free gift — no charge" among its details, as it has in the cart.
 - **The countdown leaves nothing behind when the cart is updated.** Each update used to leave a
   listener on the page.
 - **A Countdown widget you place yourself runs on Hyvä.** The widget *Free Gift Countdown Timer*, in a CMS

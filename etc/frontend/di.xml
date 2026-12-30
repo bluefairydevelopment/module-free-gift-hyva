@@ -10,4 +10,10 @@
         <plugin name="bluefairy_freegift_hyva_countdown_template"
                 type="BlueFairy\FreeGiftHyva\Plugin\Block\Widget\HyvaCountdownTemplate"/>
     </type>
+    <!-- After the plugin of the core module, which gives a gift line its text. -->
+    <type name="Magento\Checkout\CustomerData\ItemPoolInterface">
+        <plugin name="bluefairy_freegift_hyva_label_in_minicart"
+                type="BlueFairy\FreeGiftHyva\Plugin\CustomerData\GiftLabelInMinicart"
+                sortOrder="20"/>
+    </type>
 </config>
