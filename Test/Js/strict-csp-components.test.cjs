@@ -614,6 +614,17 @@ test('popup: the gifts are asked for when it is opened and not before', async ()
     assert.deepEqual(plain(c.gifts.map((gift) => gift.name)), ['Mug']);
 });
 
+test('popup: each request has the form key of that moment, not the one the page was made with', async () => {
+    let key = 'cookie1';
+    const page = popupPage({ window: { hyva: { getFormKey: () => key } } });
+    const c = await page.opened(12, [MUG]);
+    assert.equal(page.sent[0].fields.form_key, 'cookie1');
+    key = 'cookie2';
+    add(c);
+    assert.equal(page.sent.length, 2);
+    assert.equal(page.sent[1].fields.form_key, 'cookie2');
+});
+
 test('popup: "No gifts" is said for an empty list only, and every other answer is a failure', async () => {
     const answers = [
         [200, [], LABELS.noGifts, 'info', false],

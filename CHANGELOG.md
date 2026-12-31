@@ -11,6 +11,10 @@
 
 ### Fixed
 
+- **The gift popup works on the first page after a login.** Magento leads a shopper who signs in from the cart back to the cart. The
+  popup there said "Your session has expired. Please reload the page and try again." and showed no gifts, until the page was
+  loaded again. It now
+  sends the form key that is valid when the shopper opens the popup or adds a gift.
 - **The gift button shows as soon as the cart earns a gift.** Hyvä updates the cart without
   loading the page again. When a shopper raised a quantity on the cart page and so reached a
   *Customer Selects Gift* rule, the button "Choose your free gift" stayed hidden until the page was
@@ -127,6 +131,7 @@ make a new copy.
   when no rule is met, that nothing is printed with *Enable Free Gift* at No, and that two countdowns on a page
   register their script once.
 - Tests run the scripts of the popup and the bar with every kind of answer the store can give, and draw both templates.
+- A test checks that each request of the popup has the form key of that moment.
 - Tests check which template a countdown gets: in a Hyvä theme, in a Luma theme, with a template of its own, and with
   a theme's copy of the default one. They do the same with the paths Magento has when *Minify Html* is Yes.
 - A test compares the fields of the progress bar with those the core module sends, as it did for the popup, whatever the

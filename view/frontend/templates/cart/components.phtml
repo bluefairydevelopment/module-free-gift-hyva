@@ -82,6 +82,13 @@ $popupLabels = json_encode(
             if (target) { focusOn(target); }
         }
 
+        // The form key that Magento expects with the next request: the one in the cookie. On the first page after a login
+        // there is no cookie yet when the page is made, and Hyvä then makes one with another key than the page has.
+        function currentFormKey(keyOfThePage) {
+            var hyva = window.hyva;
+            return hyva && typeof hyva.getFormKey === 'function' ? hyva.getFormKey() : keyOfThePage;
+        }
+
         // The promise always resolves: without an answer in JSON, data is null.
         function post(url, fields) {
             var body = new FormData();
@@ -367,7 +374,7 @@ $popupLabels = json_encode(
                     self.showStatus(freeGiftPopupLabels.loading, 'info');
                     if (self.loading) { return; }
                     self.loading = true;
-                    post(self.popupUrl, { 'form_key': self.formKey, 'rule_id': self.ruleId }).then(function (result) {
+                    post(self.popupUrl, { 'form_key': currentFormKey(self.formKey), 'rule_id': self.ruleId }).then(function (result) {
                         self.loading = false;
                         if (isSuccess(result) && Array.isArray(result.data)) { self.loadedGifts = result.data; }
                         if (!self.isDialogOpen) { return; }
@@ -435,7 +442,7 @@ $popupLabels = json_encode(
                 addGift: function (gift) {
                     var self = this;
                     var fields = {
-                        'form_key': self.formKey,
+                        'form_key': currentFormKey(self.formKey),
                         'rule_id': self.ruleId,
                         'sku': gift.sku,
                         'qty': '1',

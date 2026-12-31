@@ -244,7 +244,7 @@ To extend or customize the Alpine.js behavior:
 
 1. **Create a custom template** in your theme: `app/design/frontend/YourVendor/YourTheme/BlueFairy_FreeGiftHyva/templates/cart/components.phtml`.
 2. **Modify the component logic** — add custom event handlers, validation, or API calls.
-3. **Ensure form security** — post a form key with every POST (this template posts the one its view model renders; `hyva.getFormKey()` gives the same value in a custom template).
+3. **Ensure form security** — post a form key with every POST, and take it from `hyva.getFormKey()` when you send the request, as this template does. The key that the page was made with can be out of date on the first page after a login.
 
 ---
 
