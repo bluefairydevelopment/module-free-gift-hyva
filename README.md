@@ -18,7 +18,7 @@ Hyvä **Theme** companion for BlueFairy_FreeGift (a storefront built on `Hyva_Th
 | Hyva_Theme | Required (`hyva-themes/magento2-theme-module ^1.3.11`, as `composer.json` declares). The templates work under Hyvä's strict Content Security Policy (the `Hyva/default-csp` theme) and on the plain `Hyva/default` theme |
 | Magento 2 | 2.4.8 or 2.4.9 (`magento/framework ~103.0.8`) |
 | PHP | 8.3, 8.4 or 8.5 (PHP 8.5 on Magento 2.4.9 only) |
-| Alpine.js | Included with Hyva_Theme |
+| Alpine.js | Version 3, included with Hyva_Theme. The gift popup, the progress bar and the countdown do not run in a theme that still uses Alpine.js 2: they are registered with `Alpine.data()`, which came with version 3 |
 | Tailwind CSS | Included with your Hyvä theme. Version 3 (Hyvä's default theme up to 1.3) and version 4 (from 1.4) are supported. Tested with the default themes 1.3.24 and 1.5.2, with and without the strict policy |
 
 ---

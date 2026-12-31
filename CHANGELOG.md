@@ -90,6 +90,7 @@ make a new copy.
   a troubleshooting step either.
 - The installation steps put a live store in maintenance mode, because `setup:upgrade` deletes its styles until they are deployed
   again. They say that the commands are run as the owner of Magento's files, never as root.
+- The requirements name version 3 of Alpine.js. A theme that still uses version 2 cannot run the popup, the bar or the countdown.
 - The README has a new section *Updating*, and says where to get support.
 - The description of the package in Composer says what the package does, and that it needs the paid extension.
 - A bar that does not appear has steps of its own. They said to set the rule to "Customer Selects Gift", which a bar does not need.
