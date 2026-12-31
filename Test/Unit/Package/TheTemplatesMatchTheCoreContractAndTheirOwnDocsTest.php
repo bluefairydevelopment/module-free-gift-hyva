@@ -42,7 +42,9 @@ use PHPUnit\Framework\TestCase;
 class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
 {
     /** The payload keys the core produces and this package's popup must read. */
-    private const CONTRACT_KEYS = ['offered', 'added', 'error', 'message', 'combinations', 'image_url', 'in_stock'];
+    private const CONTRACT_KEYS = [
+        'offered', 'added', 'error', 'message', 'combinations', 'image_url', 'in_stock', 'gifts_left',
+    ];
 
     /** The fields of a bar that the core produces and this package's progress bar must read. */
     private const BAR_KEYS = ['rule_id', 'percentage', 'is_met', 'message', 'message_met', 'state', 'label'];
@@ -177,8 +179,8 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
     {
         $core = self::coreRoot();
 
-        self::assertSends(['offered'], $core . '/ViewModel/Cart/GiftPopup.php');
-        self::assertSends(['added', 'message', 'error'], $core . '/Controller/Cart/GiftAdd.php');
+        self::assertSends(['offered', 'gifts_left'], $core . '/ViewModel/Cart/GiftPopup.php');
+        self::assertSends(['added', 'message', 'error', 'gifts_left'], $core . '/Controller/Cart/GiftAdd.php');
         self::assertStringContainsString(
             "getParam('cart_page')",
             (string) file_get_contents($core . '/Controller/Cart/GiftAdd.php')

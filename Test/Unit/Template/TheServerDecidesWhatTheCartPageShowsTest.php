@@ -56,6 +56,22 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
         self::assertStringContainsString('data-cart-url="https://store.invalid/checkout/cart/"', $html);
     }
 
+    public function testOnlyThePopupOfABogoRuleSaysHowManyGiftsAreLeft(): void
+    {
+        $html = $this->render('cart/gift-popup.phtml', $this->popup([12 => true, 14 => true], [12 => 3]));
+        $popups = explode('x-data="freeGiftChooser"', $html);
+        self::assertCount(3, $popups, 'control: two popups');
+        [, $bogo, $other] = $popups;
+
+        self::assertStringContainsString('data-gifts-left="3"', $bogo);
+        self::assertStringContainsString(':aria-describedby="giftsLeftId"', $bogo);
+        self::assertSame(1, preg_match('/<p :id="giftsLeftId"[^>]*>/', $bogo, $line));
+        self::assertStringContainsString('x-text="giftsLeftText"', $line[0]);
+        self::assertStringContainsString('aria-live="polite"', $line[0], 'a new number is read out');
+        self::assertStringNotContainsString('gifts-left', $other);
+        self::assertStringNotContainsString('giftsLeft', $other);
+    }
+
     /**
      * "Add to Cart" and "Size" say nothing about the gift, so a screen reader gets its name with them.
      */
@@ -220,8 +236,9 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
 
     /**
      * @param array<int, bool> $offered by rule id
+     * @param array<int, int> $giftsLeft by rule id, for the BOGO rules among them
      */
-    private function popup(array $offered): GiftPopup
+    private function popup(array $offered, array $giftsLeft = []): GiftPopup
     {
         $rules = [];
         foreach ($offered as $ruleId => $isOffered) {
@@ -233,7 +250,7 @@ class TheServerDecidesWhatTheCartPageShowsTest extends TestCase
                 'gifts_taken' => 0,
                 'limit_reached' => false,
                 'offered' => $isOffered,
-            ];
+            ] + (isset($giftsLeft[$ruleId]) ? ['gifts_left' => $giftsLeft[$ruleId]] : []);
         }
         $viewModel = $this->createMock(GiftPopup::class);
         $viewModel->method('isEnabled')->willReturn(true);

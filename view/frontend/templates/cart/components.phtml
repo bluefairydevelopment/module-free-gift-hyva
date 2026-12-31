@@ -46,6 +46,8 @@ $popupLabels = json_encode(
         'chooseOption' => (string) __('Please choose an option for "%1".'),
         'noGifts'      => (string) __('No gifts available right now.'),
         'addFailed'    => (string) __('Unable to add the gift. Please try again.'),
+        'giftsLeft'    => (string) __('You can choose %1 more free gifts.'),
+        'oneGiftLeft'  => (string) __('You can choose 1 more free gift.'),
     ],
     $scriptJsonFlags
 );
@@ -229,6 +231,7 @@ $popupLabels = json_encode(
                 statusMessage: '',
                 statusKind: 'info',
                 incompleteSku: '',
+                giftsLeftText: '',
                 keydownHandler: null,
 
                 init: function () {
@@ -239,6 +242,7 @@ $popupLabels = json_encode(
                     this.addUrl = data.addUrl || '';
                     this.cartUrl = data.cartUrl || window.location.href.split('#')[0];
                     this.formKey = data.formKey || '';
+                    this.showGiftsLeft(parseInt(data.giftsLeft, 10));
                 },
 
                 // Hyvä replaces the cart when it changes, for example in another tab, also under an open dialog.
@@ -257,6 +261,14 @@ $popupLabels = json_encode(
                 },
 
                 titleId: function () { return 'freegift-dialog-title-' + this.ruleId; },
+                giftsLeftId: function () { return 'freegift-dialog-left-' + this.ruleId; },
+
+                // Only the server knows how many gifts of a BOGO rule are left. Without its number there is no text.
+                showGiftsLeft: function (left) {
+                    this.giftsLeftText = '';
+                    if (left === 1) { this.giftsLeftText = freeGiftPopupLabels.oneGiftLeft; }
+                    if (left > 1) { this.giftsLeftText = fill(freeGiftPopupLabels.giftsLeft, left); }
+                },
 
                 // Run a task when the last change is on the page.
                 afterRender: function (task) { this.$nextTick(task); },
@@ -444,6 +456,9 @@ $popupLabels = json_encode(
                     var self = this;
                     var isAdded = isSuccess(result) && Number(result.data.added) > 0;
                     var text = isAdded ? result.data.message || '' : errorOf(result) || freeGiftPopupLabels.addFailed;
+                    var left = result.data ? result.data.gifts_left : undefined;
+                    // A refused gift can come without a number. That of the page is no longer sure then.
+                    if (typeof left === 'number' || result.status === 400) { this.showGiftsLeft(left); }
                     if (this.isDialogOpen) {
                         this.showStatus(text, isAdded ? 'success' : 'error');
                         this.afterRender(function () {

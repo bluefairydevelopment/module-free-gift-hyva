@@ -25,7 +25,9 @@ const LABELS = {
     unavailable: '%1 (not available)',
     chooseOption: 'Please choose an option for "%1".',
     noGifts: 'No gifts available right now.',
-    addFailed: 'Unable to add the gift. Please try again.'
+    addFailed: 'Unable to add the gift. Please try again.',
+    giftsLeft: 'You can choose %1 more free gifts.',
+    oneGiftLeft: 'You can choose 1 more free gift.'
 };
 
 /** Run the registered inline script that has this component and return what it gave Alpine.data(). */
@@ -541,13 +543,14 @@ function popupPage(options = {}) {
                 });
             })
     });
-    page.popup = (ruleId) => {
+    page.popup = (ruleId, data = {}) => {
         const c = make(factory, {
             ruleId: String(ruleId),
             popupUrl: 'https://store.invalid/popup',
             addUrl: 'https://store.invalid/add',
             cartUrl: CART_URL,
-            formKey: 'fk123'
+            formKey: 'fk123',
+            ...data
         });
         page.status = { scrolled: [], scrollIntoView: (how) => page.status.scrolled.push(plain(how)) };
         page.trigger = { marks: [], setAttribute: (name) => page.trigger.marks.push(name) };
@@ -563,8 +566,8 @@ function popupPage(options = {}) {
         c.init();
         return c;
     };
-    page.opened = async (ruleId, gifts) => {
-        const c = page.popup(ruleId);
+    page.opened = async (ruleId, gifts, data) => {
+        const c = page.popup(ruleId, data);
         c.openDialog();
         await page.sent.at(-1).answer(200, gifts);
         return c;
@@ -791,6 +794,41 @@ test('popup: a refused add says why in the words of the server, on every status'
         assert.deepEqual(page.went, [], name);
         add(c);
         assert.equal(page.sent.length, 3, `${name}: it can be tried again`);
+    }
+});
+
+test('popup: a BOGO rule says how many gifts can still be chosen, and no other rule does', () => {
+    for (const [giftsLeft, text] of [
+        ['3', 'You can choose 3 more free gifts.'],
+        ['2', 'You can choose 2 more free gifts.'],
+        ['1', 'You can choose 1 more free gift.'],
+        ['0', ''],
+        [undefined, '']
+    ]) {
+        const c = popupPage().popup(12, { giftsLeft });
+        assert.equal(shown(c, 'giftsLeftText'), text, `gifts left: ${giftsLeft}`);
+        assert.equal(shown(c, 'giftsLeftId'), 'freegift-dialog-left-12');
+    }
+});
+
+test('popup: the number of gifts left follows the answers of the store', async () => {
+    const added = { success: true, added: 1, message: 'Gift added to your cart.' };
+    const refused = { success: false, added: 0, error: 'Nothing was added.' };
+    const answers = [
+        [200, { ...added, gifts_left: 2 }, 'You can choose 2 more free gifts.'],
+        [200, { ...added, gifts_left: 0 }, ''],
+        [200, { ...refused, gifts_left: 1 }, 'You can choose 1 more free gift.'],
+        [400, { error: 'You already have all the free gifts of this offer.' }, ''],
+        [429, { error: 'Please wait a minute.' }, 'You can choose 3 more free gifts.'],
+        [500, 'HTML', 'You can choose 3 more free gifts.']
+    ];
+    for (const [status, body, text] of answers) {
+        const page = popupPage();
+        const c = await page.opened(12, [MUG], { giftsLeft: '3' });
+        assert.equal(c.giftsLeftText, 'You can choose 3 more free gifts.');
+        add(c);
+        await page.sent[1].answer(status, body);
+        assert.equal(c.giftsLeftText, text, `${status} ${JSON.stringify(body)}`);
     }
 });
 

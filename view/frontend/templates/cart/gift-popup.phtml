@@ -4,7 +4,7 @@
  *
  * The free gift popup of the cart page, for Hyvä themes.
  *
- * Renders a button for each customer_select rule that has room for a gift and something to choose.
+ * Renders a button for each rule whose gifts the shopper chooses, while it has room for a gift and something to choose.
  * The Alpine.js component behind it asks for the gifts when the shopper opens the popup, and sends
  * the chosen one on "Add to Cart". After an add it loads the cart page, as Hyvä does when a shopper
  * removes an item: whatever the theme or another extension shows on that page is then right too.
@@ -59,6 +59,9 @@ $formKey      = $viewModel->getFormKey();
      data-popup-url="<?= $escaper->escapeHtmlAttr($giftPopupUrl) ?>"
      data-add-url="<?= $escaper->escapeHtmlAttr($giftAddUrl) ?>"
      data-cart-url="<?= $escaper->escapeHtmlAttr($cartUrl) ?>"
+     <?php if (isset($rule['gifts_left'])): ?>
+     data-gifts-left="<?= $escaper->escapeHtmlAttr((string) $rule['gifts_left']) ?>"
+     <?php endif; ?>
      data-form-key="<?= $escaper->escapeHtmlAttr($formKey) ?>">
 
     <?php /* The server knows whether there is something to choose, so the button does not wait for the gifts. */ ?>
@@ -76,6 +79,9 @@ $formKey      = $viewModel->getFormKey();
         <div role="dialog"
              aria-modal="true"
              :aria-labelledby="titleId"
+             <?php if (isset($rule['gifts_left'])): ?>
+             :aria-describedby="giftsLeftId"
+             <?php endif; ?>
              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
              @click.self="closeDialog">
             <?php /* The colours of a Windows contrast theme draw the outline. Otherwise nobody sees it. */ ?>
@@ -100,6 +106,15 @@ $formKey      = $viewModel->getFormKey();
                         class="text-lg font-semibold text-gray-900 mb-4 pr-6 break-words">
                         <?= $escaper->escapeHtml($popupHeader) ?>
                     </h2>
+
+                    <?php /* Only of a BOGO rule. A screen reader reads it with the name of the dialog. */ ?>
+                    <?php if (isset($rule['gifts_left'])): ?>
+                        <p :id="giftsLeftId"
+                           class="mb-4 text-sm text-gray-600 break-words"
+                           aria-live="polite"
+                           x-show="giftsLeftText"
+                           x-text="giftsLeftText"></p>
+                    <?php endif; ?>
 
                     <?php /* Always there: a screen reader reads a change only in an element it knows. */ ?>
                     <div :class="statusClass"
