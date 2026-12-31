@@ -127,7 +127,7 @@ For a *Customer Selects Gift* rule that applies to the cart. The button also sho
 cart page makes the cart earn the gift, and it goes when the cart no longer does:
 
 - **The button is there only when there is something to choose.** The server leaves it out when the shopper has as many gifts as the rule's *Gift Quantity* allows, and when none of its gifts can be offered in this store.
-- **Asks for the gifts when the shopper opens it** (`openDialog()` -> `loadGifts()`, a POST to `bluefairy_freegift/cart/giftpopup`), and not before. It keeps them until the cart changes.
+- **Asks for the gifts when the shopper opens it** (`openDialog()` -> `loadGifts()`, a POST to `bluefairy_freegift/cart/giftpopup`), and not before. It keeps them until the cart changes or the store refuses a gift; then it asks again at the next opening.
 - **Never opens by itself.** The dialog is not on the page until the shopper opens it.
 - **Shows each gift's** image, name (its SKU when it has no name) and description. Long names wrap.
 - **Configurable gifts**: one select per option. A value that cannot be bought with the choices before it is marked "(not available)" and cannot be chosen.
@@ -273,7 +273,7 @@ The classes of this package are not in your theme's stylesheet yet. Do steps 4 a
 ### The progress bar does not appear, or shows an old amount
 
 1. Check that *Show Progress Bar* is Yes in the rule. Both scenarios can have a bar.
-2. The rule needs a subtotal to count towards: the *Cart Subtotal Threshold*, or a subtotal in its conditions.
+2. The rule needs a subtotal to count towards: the *Cart Subtotal Threshold*, or a subtotal in its conditions; with both, it counts towards the higher.
 3. If the shopper deleted the gift of an *Auto-Add Gift* rule, its bar is not shown while the threshold is met.
 4. After a cart change Hyvä puts a new cart in the page, with its bar, or hands out the section `bluefairy_freegift_bars` with its `private-content-loaded` event. Check in the browser's developer tools that the section is in the answer to `customer/section/load`, and that the console has no error.
 

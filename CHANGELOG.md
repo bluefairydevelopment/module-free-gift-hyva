@@ -35,6 +35,10 @@
   the button, and after an add it is on the heading of the cart page. The Close button shows its focus and has a darker
   icon. A missing option is named at its field. Messages of the popup and changes of the bar are read out.
 - **The reason why a gift is refused can be seen in a long popup.** It is at the top, and the popup now scrolls to it.
+- **After a refused gift the popup asks the store again when it is opened the next time.** It showed the same gifts until the
+  cart changed, also when their offer was over.
+- **A missing option is named in sight in a theme's own copy of the popup from version 1.3.1.** The message is at the top, and
+  the popup now scrolls to it.
 - **A screen reader can tell the gifts of the popup apart, and the countdowns of a page.** Each gift is a group with the name of
   its product, and a countdown has the name of its heading. The message at the top of the popup now names only the options that
   are still missing, and it goes when all are chosen. When a progress bar goes, its last message goes too.

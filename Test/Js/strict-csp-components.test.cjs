@@ -500,7 +500,7 @@ function popupPage(options = {}) {
         body: { style: {} },
         activeElement: null,
         querySelector: (selector) => (options.without === selector ? null : element(selector)),
-        getElementById: (id) => element(id),
+        getElementById: (id) => (options.hasNoFieldIds && !id.includes('title') ? null : element(id)),
         createElement: () => ({
             set textContent(text) {
                 this.innerHTML = text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -794,6 +794,31 @@ test('popup: a refused add says why in the words of the server, on every status'
     }
 });
 
+test('popup: after a refused add the gifts are asked for again when the popup is opened, and not before', async () => {
+    const page = popupPage();
+    const c = await page.opened(12, [TEE]);
+    add(c);
+    assert.equal(c.statusMessage, 'Please choose an option for "Color". Please choose an option for "Size".');
+    c.closeDialog();
+    c.openDialog();
+    assert.equal(page.sent.length, 1, 'a missing choice costs no request');
+
+    choose(c, 0, '50');
+    choose(c, 1, '7');
+    add(c);
+    await page.sent[1].answer(400, { error: 'This gift is out of stock.' });
+    assert.equal(c.statusMessage, 'This gift is out of stock.', 'the reason stays');
+    assert.equal(c.gifts.length, 1, 'and so does what the shopper sees');
+    assert.equal(page.sent.length, 2);
+
+    c.closeDialog();
+    c.openDialog();
+    assert.equal(page.sent.length, 3);
+    assert.equal(page.sent[2].url, 'https://store.invalid/popup');
+    await page.sent[2].answer(200, [MUG]);
+    assert.deepEqual(plain(c.gifts.map((gift) => gift.name)), ['Mug'], 'the gifts of now');
+});
+
 test('popup: the answer of one rule does not close or change the popup of another', async () => {
     const page = popupPage();
     const first = await page.opened(12, [MUG]);
@@ -941,7 +966,7 @@ test('1.3.1: every name in the HTML of the popup, the bar and the countdown is t
 });
 
 test('1.3.1: the popup opens, takes a gift with its options, and closes', async () => {
-    const page = popupPage({ component: 'freeGiftPopup' });
+    const page = popupPage({ component: 'freeGiftPopup', hasNoFieldIds: true });
     const c = page.popup(12);
     assert.equal(shown(c, 'open'), false);
     assert.equal(shown(c, 'triggerVisible'), true);
@@ -976,8 +1001,12 @@ test('1.3.1: the popup opens, takes a gift with its options, and closes', async 
     }
 
     choose(c, 0, '50');
+    page.focus = 'Add to Cart';
     add(c);
+    draw(page);
     assert.equal(c.statusMessage, 'Please choose an option for "Size".');
+    assert.deepEqual(page.status.scrolled, [{ block: 'nearest' }], 'no field to go to, so the message is in sight');
+    assert.equal(page.focus, 'Add to Cart');
     // This size does not come in red. The old select shows it as chosen, so it is sent, and the store refuses it.
     choose(c, 1, '8');
     assert.equal(c.statusMessage, '');
@@ -987,7 +1016,7 @@ test('1.3.1: the popup opens, takes a gift with its options, and closes', async 
     await page.sent[1].answer(400, { error: 'This gift is out of stock.' });
     assert.equal(c.statusMessage, 'This gift is out of stock.');
     draw(page);
-    assert.equal(page.status.scrolled.length, 1);
+    assert.equal(page.status.scrolled.length, 2);
 
     shown(c, 'close');
     assert.equal(shown(c, 'open'), false);
@@ -996,11 +1025,12 @@ test('1.3.1: the popup opens, takes a gift with its options, and closes', async 
 
     c.openDialog();
     draw(page);
-    assert.equal(c.gifts[0].image_url, 'https://x.invalid/a.jpg', 'the second time too');
+    await page.sent[2].answer(200, [{ ...TEE, image_url: 'https://x.invalid/b.jpg' }]);
+    assert.equal(c.gifts[0].image_url, 'https://x.invalid/b.jpg', 'the second time too');
     choose(c, 0, '50');
     choose(c, 1, '7');
     add(c);
-    await page.sent[2].answer(200, { success: true, added: 1, message: 'Gift added to your cart.' });
+    await page.sent[3].answer(200, { success: true, added: 1, message: 'Gift added to your cart.' });
     assert.deepEqual(page.went, [CART_URL]);
 });
 

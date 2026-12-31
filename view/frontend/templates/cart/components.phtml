@@ -405,15 +405,17 @@ $popupLabels = json_encode(
 
                 addThisGift: function () { this.addGift(this.gift); },
 
-                // Name each option without a value at its field and in the live region, and go to the first.
+                // Name each option without a value at its field and in the live region, and go to the first. The HTML
+                // of version 1.3.1 gives its fields no id: there the message comes into sight instead.
                 areOptionsChosen: function (gift) {
+                    var self = this;
                     var missing = gift.options.filter(function (option) { return option.value === ''; });
                     missing.forEach(function (option) { option.isMissing = true; });
                     if (missing.length === 0) { return true; }
                     this.nameMissingOptions(gift);
                     this.afterRender(function () {
                         var field = document.getElementById(missing[0].fieldId);
-                        if (field) { field.focus(); }
+                        if (field) { field.focus(); } else { self.scrollToStatus(); }
                     });
                     return false;
                 },
@@ -452,6 +454,8 @@ $popupLabels = json_encode(
                     }
                     if (!isAdded) {
                         this.adding = false;
+                        // The gifts can be others now. What is shown stays, and the next opening asks the store.
+                        this.loadedGifts = null;
                         return;
                     }
                     page.isCartOld = true;
