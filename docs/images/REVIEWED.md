@@ -4,6 +4,6 @@ Every image in this folder is listed below with its size and SHA-256, and a note
 
 | File | Bytes | SHA-256 | Reviewed note |
 |------|-------|---------|---------------|
-| `hyva-countdown-timer.png` | 9953 | `5151dae1863cc8667635d38f53cf1e41f46e9329ae6f668017c551cd04d8d72d` | Hyvä countdown timer, cropped to the timer. |
-| `hyva-gift-popup.png` | 82581 | `e8df24e9ee9d228854ffa47916418e3458adb6065b6a45f6367d909b575923d1` | Hyvä gift popup, three demo gifts; the configurable gift's Add button stays disabled until a size is chosen. |
-| `hyva-progress-bar.png` | 13129 | `4b64489eb5269fa922ada2fa4c9cd82a0482ebfa03f9f8d1588a88bc951413ee` | Hyvä progress bar part way to the threshold ($32.00 to go). Demo data. |
+| `hyva-countdown-timer.png` | 12751 | `de84b738e8b4dae46930145355b18e99602ba763c406430724e731155d1be97c` | Hyvä countdown timer in days, hours and minutes, cropped to the timer. |
+| `hyva-gift-popup.png` | 79542 | `0a5e69f97cba8da16d83b2f52a67fac437f432fe99b4d553ee90fd75a7bcb330` | Hyvä gift popup with its Close icon and three demo gifts, one configurable with a Size option. Each has a button that can be pressed; without a size the popup asks for one. |
+| `hyva-progress-bar.png` | 14149 | `1a297fee7a526838f1b13a33c6697ce20538ff84d6390365408d020ef15d5c1b` | Hyvä progress bar part way to the threshold ($32.00 to go). Demo data. |

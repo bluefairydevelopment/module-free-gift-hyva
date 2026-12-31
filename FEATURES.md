@@ -78,7 +78,7 @@ All screenshots referenced in this document, with the browser or server route ne
 
 | Screenshot | Description | Route to Capture |
 |------------|-------------|-----------------|
-| `docs/images/hyva-gift-popup.png` | Alpine.js modal popup for customer-select gift rules, Tailwind-styled with product options and configurable attribute selectors | `https://<your-store>/checkout/cart` (triggered when customer_select rule is eligible) |
+| `docs/images/hyva-gift-popup.png` | Alpine.js modal popup for customer-select gift rules, Tailwind-styled with product options and configurable attribute selectors | `https://<your-store>/checkout/cart` (press the button that shows once the cart earns the gift of a "Customer Selects Gift" rule) |
 | `docs/images/hyva-progress-bar.png` | Alpine.js progress bar, showing the remaining amount needed to qualify | `https://<your-store>/checkout/cart` |
 | `docs/images/hyva-countdown-timer.png` | Alpine.js countdown timer counting down to promotion end date, in days, hours and minutes | `https://<your-store>/checkout/cart` (requires active rule with countdown enabled) |
 

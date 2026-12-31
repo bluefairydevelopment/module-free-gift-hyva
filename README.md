@@ -4,7 +4,7 @@
 
 
 > **[Free Gift — Hyvä Companion — Installation & Usage Guide (PDF)](docs/FreeGiftHyvaGuide.pdf)** — this README and
-> `FEATURES.md`, typeset with the storefront and admin screenshots.
+> `FEATURES.md`, typeset with the storefront screenshots.
 
 Hyvä **Theme** companion for BlueFairy_FreeGift (a storefront built on `Hyva_Theme`; it does not need, and does not touch, Hyvä Checkout). On the Hyvä cart page (layout handle `hyva_checkout_cart_index`, which Hyvä Theme gives the cart page) it removes the core module's Luma progress bar, gift popup and countdown and puts Alpine.js / Tailwind CSS versions in `checkout.cart.form.before`; on the Hyvä product page (`hyva_catalog_product_view`) it swaps in its own badge template.
 

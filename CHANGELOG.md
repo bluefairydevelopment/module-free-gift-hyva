@@ -105,6 +105,8 @@ make a new copy.
   deploying static content after it. In production
   mode a store that deploys first keeps serving the old stylesheet.
 - The installation steps name the Composer versions our private repository accepts: 2.2 and 2.11.
+- The three pictures are new: the countdown in days, hours and minutes, and the popup with its *Close* icon and with no
+  grey button. The table of pictures says that the popup opens with a button.
 
 ### Development only
 
