@@ -19,7 +19,7 @@ When the cart earns the gift of a "Customer Selects Gift" rule, the cart page sh
 - **Add to Cart button** — customer clicks to confirm their gift selection; the gift is added to the cart via POST with a CSRF security token.
 - **A button only when there is something to choose** — it is not shown once the cart holds the rule's Gift Quantity of gift lines, nor when none of the rule's gifts can be offered.
 - **After an add** — the browser loads the cart page, so the gift is in the cart and the totals are right. When a gift is not added, the popup stays open and says why.
-- **Keyboard and screen reader** — focus stays in the open popup and goes back to the button when it closes, and messages are read out.
+- **Keyboard and screen reader** — focus stays in the open popup and goes back to the button when it closes, messages are read out, and each gift is a group with the name of its product.
 - **Tailwind styling** — rounded corners, a shadow, and a visible focus.
 
 ---
@@ -54,7 +54,7 @@ Client-side countdown timer that displays the remaining time until a free gift p
 - **Pure JavaScript implementation** — no external countdown libraries.
 - **Automatic cleanup** — the timer stops when the promotion ends.
 - **Expiration messaging** — after the promotion ends, displays "Promotion has ended" in red.
-- **Screen readers** — the time has a name and is not read out at each change; the end is announced once.
+- **Screen readers** — the time has the name of its heading and is not read out at each change; the end is announced once.
 - **Tailwind styling** — a yellow panel, and the time in bold.
 - **Widget** — the countdown can also be placed on any page with the widget *Free Gift Countdown Timer*.
 

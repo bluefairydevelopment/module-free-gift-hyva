@@ -119,7 +119,7 @@ If you update only one of the two:
 
 The templates are in `view/frontend/templates/`, and the two layout files that place them in `view/frontend/layout/`.
 
-### Gift Popup (`freeGiftPopup`)
+### Gift Popup (`freeGiftChooser`)
 
 **Template:** `view/frontend/templates/cart/gift-popup.phtml` (cart page; view model `BlueFairy\FreeGift\ViewModel\Cart\GiftPopup`)
 
@@ -135,7 +135,7 @@ cart page makes the cart earn the gift, and it goes when the cart no longer does
 - **After an add** the browser loads the cart page, as Hyvä does when a shopper removes an item. The gift, the totals and everything that your theme or another extension shows there are then right, and the page shows the message of the store: that the gift was added, or how many were.
 - **When a gift is not added**, the dialog stays open and says why, in the words of the store. When the gifts cannot be loaded it says that, with a button *Try again*. When the offer no longer applies to the cart it says so, without that button. "No gifts available right now." is shown only when the store answers that there are none.
 - **Two rules on one page** do not disturb each other: an answer for one popup never closes or changes the other.
-- **Accessibility**: focus is kept inside the open dialog and returned to the button when it closes. After an add it is on the heading of the cart page. An option without a choice is named at its field, and gets the focus. Messages are read out by a screen reader.
+- **Accessibility**: focus is kept inside the open dialog and returned to the button when it closes. After an add it is on the heading of the cart page. An option without a choice is named at its field, and gets the focus. The message at the top names the options that are missing, and goes as they are chosen. When the store refuses a gift, the popup scrolls to the reason. Messages are read out by a screen reader. Each gift is a group with the name of its product.
 
 Styling: a fixed overlay `bg-black/50` behind a white, rounded, `shadow-2xl` card (`max-w-lg`); success and error messages in green / red panels; disabled buttons at half opacity.
 
@@ -149,12 +149,12 @@ How close the cart is to each applicable rule's threshold.
 - **Updates on `private-content-loaded`**, the event with which Hyvä hands out the customer sections (section
   `bluefairy_freegift_bars`). Section data that was made before the page is left out: the browser may have kept it from an earlier page, with an old amount.
 - **No request of its own**, and no timer.
-- **Accessibility**: a change of the message is read out by a screen reader, once. The message a page starts with is not. Each bar has a name of its own that says which offer it is, for example "Free gift when you spend $50.00". Its width does not move for a shopper whose system asks for less motion.
+- **Accessibility**: a change of the message is read out by a screen reader, once. The message a page starts with is not. Each bar has a name of its own that says which offer it is, for example "Free gift when you spend $50.00". Its width does not move for a shopper whose system asks for less motion. When a bar goes, its message goes from the hidden text for screen readers too. In a contrast theme of Windows the bar has an edge and its filled part can be seen, and the popup has an edge.
 - **Message**: the rule's progress-bar message with the remaining amount. When the threshold is met it says what became of the gift: it is in the cart, it can be chosen, or the cart cannot have it. The README of the core module lists the texts under *Cart Progress Bar*.
 
 Styling: a grey track (`bg-gray-200`) with a **blue** fill (`bg-blue-600`) that turns **green** (`bg-green-600`) when the gift is in the cart or ready to be chosen; the panel is grey, and turns green with the fill. When new section data changes a bar that is on the page, its width moves there (`transition-all duration-500 motion-reduce:transition-none`). A bar that comes with a new cart has its new width at once.
 
-### Countdown Timer (`freeGiftCountdown`)
+### Countdown Timer (`freeGiftTimeLeft`)
 
 **Template:** `view/frontend/templates/widget/countdown.phtml` (block `BlueFairy\FreeGift\Block\Widget\Countdown`; on the cart page, and wherever you place
 the widget *Free Gift Countdown Timer*)
@@ -162,7 +162,7 @@ the widget *Free Gift Countdown Timer*)
 - **Server-rendered end** — the block renders the end timestamp into the component: the end (23:59:59) of the rule's Countdown End Date when it is set, otherwise of its To Date, in the store's time zone (`Model/Timer/CountdownProvider`; see the core README's *Countdown End Date* row). A widget can have an end date of its own in place of a rule's. A page with the timer carries the countdown cache tag, so a rule change purges it from the full-page cache (core README, *Full-Page Cache*).
 - **Shows days, hours and minutes in words**, for example "2 days 7 hours 59 minutes", and "less than 1 minute" at the last. The text changes once a minute (`setTimeout`), and when the shopper comes back to the page; plain JavaScript, no library. The time is worked out with the clock of the shopper's computer.
 - **At the end** it stops and shows *"Promotion has ended"* in red in the place of the time.
-- **Accessibility**: the time has the name "Free gift countdown" (`role="timer"`) and is not read out at each change. The end is read out once (`role="status"`).
+- **Accessibility**: the time (`role="timer"`) has the heading of the countdown as its name, so two countdowns on a page can be told apart. Without a heading the name is "Free gift countdown". It is not read out at each change. The end is read out once (`role="status"`).
 - **A widget linked to a rule** shows only while that rule is active, in date, and for the shopper's store view and customer group.
 
 Styling: a yellow panel (`bg-yellow-50`, `border-yellow-300`), the time in bold.
@@ -221,16 +221,22 @@ outside that part, while *Enable Free Gift* is Yes:
 
 | Component | HTML | Script |
 |---|---|---|
-| `freeGiftPopup` | `cart/gift-popup.phtml` | `cart/components.phtml` |
+| `freeGiftChooser` | `cart/gift-popup.phtml` | `cart/components.phtml` |
 | `freeGiftProgressBar` | `cart/progress-bar.phtml` | `cart/components.phtml` |
-| `freeGiftCountdown` | `widget/countdown.phtml` | `widget/countdown-component.phtml` |
+| `freeGiftTimeLeft` | `widget/countdown.phtml` | `widget/countdown-component.phtml` |
 
 A theme's own copy of an HTML template from before version 1.3.2 still has its script in it, and that script is the one
 used when the cart page loads with it. When the HTML first appears after a cart change, only the scripts in the table are
-there. So make a new copy of the HTML template from this version, put your changes to the HTML in it, and move your
-changes to the script to a copy of the script template. A copy of `cart/gift-popup.phtml` or
-`widget/countdown.phtml` from before version 1.3.2 does not fit the script of this version. The old popup also still offers
-sizes and colours that cannot be bought, and the old countdown still shows seconds.
+there.
+
+**A copy from version 1.3.0 or 1.3.1 keeps working**, also after a cart change. Its HTML names the components `freeGiftPopup` and
+`freeGiftCountdown`, and the two script templates have components with these names that fit that HTML. The popup opens, adds a gift
+and closes, and the countdown runs. It does not get the corrections of version 1.3.2: the old popup still offers sizes and colours
+that cannot be bought (the store refuses them and the popup says why), and the old countdown still shows seconds. After a cart
+change under a strict Content Security Policy, changes you made to the script in your copy have no effect.
+
+To get the corrections, make a new copy of the HTML template from this version, put your changes to the HTML in it, and
+move your changes to the script to a copy of the script template.
 
 To extend or customize the Alpine.js behavior:
 
@@ -262,7 +268,7 @@ The classes of this package are not in your theme's stylesheet yet. Do steps 4 a
 1. The button is only for a rule with the Scenario *Customer Selects Gift*. An *Auto-Add Gift* rule adds its gift by itself.
 2. The rule must apply to the cart as it is now, and there must be a gift to choose: not when the shopper has as many gifts as the rule allows, and not when none of its gifts can be offered.
 3. If the button is there and does nothing, load the page again. This happens when *Enable Free Gift* was switched to Yes while the cart was open.
-4. If it still does nothing, open the browser's console (F12). An error such as "freeGiftPopup is not defined" says that the page has no script for it: look for a copy of `cart/components.phtml` in your theme.
+4. If it still does nothing, open the browser's console (F12). An error such as "freeGiftChooser is not defined" says that the page has no script for it: look for a copy of `cart/components.phtml` in your theme.
 
 ### The progress bar does not appear, or shows an old amount
 

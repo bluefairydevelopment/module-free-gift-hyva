@@ -34,6 +34,12 @@
 - **The popup and the progress bar are easier to use with a keyboard or a screen reader.** Closing the popup puts the focus back on
   the button, and after an add it is on the heading of the cart page. The Close button shows its focus and has a darker
   icon. A missing option is named at its field. Messages of the popup and changes of the bar are read out.
+- **The reason why a gift is refused can be seen in a long popup.** It is at the top, and the popup now scrolls to it.
+- **A screen reader can tell the gifts of the popup apart, and the countdowns of a page.** Each gift is a group with the name of
+  its product, and a countdown has the name of its heading. The message at the top of the popup now names only the options that
+  are still missing, and it goes when all are chosen. When a progress bar goes, its last message goes too.
+- **The popup and the progress bar have edges in a contrast theme of Windows.** Without them the popup had no border, and
+  nobody could see how full the bar was.
 - **Long gift names are no longer cut off.** They wrap, also on a narrow screen.
 - **A countdown that starts while the shopper has the cart open runs.** If you switched on a rule
   with a countdown at that moment, the shopper's next change to the cart showed an empty countdown
@@ -73,8 +79,9 @@
 After the update, run steps 3, 4 and 5 of the installation in the README. Step 4 builds your theme's stylesheet again. It
 is needed with Tailwind 3 and with Tailwind 4, because the popup, the bar, the countdown and the product badge have new styles. If your theme has its own copy of
 `cart/gift-popup.phtml`, `cart/progress-bar.phtml`, `widget/countdown.phtml` or `product/gift-label.phtml` of this extension, it
-works as before, without these corrections: the README says under *Alpine.js Component Extension*
-where the scripts are now, and why to make a new copy.
+works as before, without these corrections. This holds for copies from version 1.3.0 and 1.3.1, also when the popup or the countdown
+first shows after a change of the cart. The README says under *Alpine.js Component Extension* where the scripts are now, and why to
+make a new copy.
 
 ### Documentation
 
@@ -100,6 +107,8 @@ where the scripts are now, and why to make a new copy.
 - A test draws the templates as a theme without Hyvä does. Others check that the layout changes only blocks that the core module
   has on that page, that the popup has no text that nothing uses, and that no command of the README takes the styles off a live store.
 - A test draws the product badge with a text and with an image.
+- Tests run the popup, the progress bar and the countdown of version 1.3.1 with the scripts of this version, as in a theme that has
+  its own copies.
 - Tests check that the cart page has the three scripts outside the part Hyvä replaces, that they are there
   when no rule is met, that nothing is printed with *Enable Free Gift* at No, and that two countdowns on a page
   register their script once.
