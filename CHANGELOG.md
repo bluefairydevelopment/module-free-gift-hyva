@@ -32,8 +32,8 @@
   who has all gifts of the offer reads "You already have all the free gifts of this offer."
 - **The popup says when the gifts could not be loaded, and has a button *Try again*.** It said that there were no gifts.
 - **Sizes and colours that cannot be bought can no longer be chosen in the popup.** They are marked "(not available)".
-- **The button is shown only when there is a gift to choose.** It was there for a rule whose gifts could not be offered,
-  and opened an empty popup.
+- **The button is shown only when the shopper can take a gift.** It was there for a rule whose gifts could not be offered,
+  and opened an empty popup, or one with sold-out gifts only.
 - **With two popups on one cart page, one no longer closes or changes the other.**
 - **The popup no longer covers the cart when you switch *Enable Free Gift* to Yes.** In a theme without the strict
   Content Security Policy, a shopper who had the cart open at that moment and then changed it got the open popup over

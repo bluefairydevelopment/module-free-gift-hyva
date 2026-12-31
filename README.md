@@ -127,7 +127,7 @@ For a rule that applies to the cart and whose gifts the shopper chooses: *Custom
 BOGO when the rule leaves a choice. The button also shows, without a reload, when a change on the
 cart page makes the cart earn the gift, and it goes when the cart no longer does:
 
-- **The button is there only when there is something to choose.** The server leaves it out when the shopper has as many gifts as the rule's *Gift Quantity* allows (with BOGO, that many for each qualifying product), and when none of its gifts can be offered in this store.
+- **The button is there only when there is something to choose.** The server leaves it out when the shopper has as many gifts as the rule's *Gift Quantity* allows (with BOGO, that many for each qualifying product), and when the shopper cannot take any of its gifts, for example because they are sold out.
 - **Asks for the gifts when the shopper opens it** (`openDialog()` -> `loadGifts()`, a POST to `bluefairy_freegift/cart/giftpopup`), and not before. It keeps them until the cart changes or the store refuses a gift; then it asks again at the next opening.
 - **Never opens by itself.** The dialog is not on the page until the shopper opens it.
 - **Says how many gifts are left, with BOGO.** Under the heading: "You can choose 3 more free gifts." A screen reader reads it with the name of the dialog. The number comes from the server. A theme's own copy of an older template works without this line.
@@ -268,7 +268,7 @@ The classes of this package are not in your theme's stylesheet yet. Do steps 4 a
 ### The gift button does not appear
 
 1. The button is only for a rule with the Scenario *Customer Selects Gift*. An *Auto-Add Gift* rule adds its gift by itself.
-2. The rule must apply to the cart as it is now, and there must be a gift to choose: not when the shopper has as many gifts as the rule allows, and not when none of its gifts can be offered.
+2. The rule must apply to the cart as it is now, and there must be a gift to choose: not when the shopper has as many gifts as the rule allows, and not when none of its gifts can be taken, for example because they are sold out.
 3. If the button is there and does nothing, load the page again. This happens when *Enable Free Gift* was switched to Yes while the cart was open.
 4. If it still does nothing, open the browser's console (F12). An error such as "freeGiftChooser is not defined" says that the page has no script for it: look for a copy of `cart/components.phtml` in your theme.
 

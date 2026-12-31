@@ -17,7 +17,7 @@ When the cart earns the gift of a "Customer Selects Gift" rule, or of an "Auto-A
 - **Configurable product support** — if a gift is configurable (e.g., apparel with size/color options), dropdown selectors appear for each required attribute. Sizes and colours that cannot be bought are marked and cannot be chosen. When a choice is missing, the popup names it at its field.
 - **Opens only when the shopper asks** — the popup never opens by itself, and it asks for its gifts when it is opened. When they cannot be loaded, it says so and offers *Try again*.
 - **Add to Cart button** — customer clicks to confirm their gift selection; the gift is added to the cart via POST with a CSRF security token.
-- **A button only when there is something to choose** — it is not shown once the cart holds the rule's Gift Quantity of gift lines (with BOGO, Gift Quantity gifts for each qualifying product), nor when none of the rule's gifts can be offered.
+- **A button only when there is something to choose** — it is not shown once the cart holds the rule's Gift Quantity of gift lines (with BOGO, Gift Quantity gifts for each qualifying product), nor when none of the rule's gifts can be taken, for example because they are sold out.
 - **How many gifts are left** — the popup of a BOGO rule says how many can still be chosen, for example "You can choose 3 more free gifts."
 - **After an add** — the browser loads the cart page, so the gift is in the cart and the totals are right. When a gift is not added, the popup stays open and says why.
 - **Keyboard and screen reader** — focus stays in the open popup and goes back to the button when it closes, messages are read out, and each gift is a group with the name of its product.
