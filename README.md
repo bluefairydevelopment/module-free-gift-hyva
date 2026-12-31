@@ -123,12 +123,14 @@ The templates are in `view/frontend/templates/`, and the two layout files that p
 
 **Template:** `view/frontend/templates/cart/gift-popup.phtml` (cart page; view model `BlueFairy\FreeGift\ViewModel\Cart\GiftPopup`)
 
-For a *Customer Selects Gift* rule that applies to the cart. The button also shows, without a reload, when a change on the
+For a rule that applies to the cart and whose gifts the shopper chooses: *Customer Selects Gift*, or *Auto-Add Gift* with
+BOGO when the rule leaves a choice. The button also shows, without a reload, when a change on the
 cart page makes the cart earn the gift, and it goes when the cart no longer does:
 
-- **The button is there only when there is something to choose.** The server leaves it out when the shopper has as many gifts as the rule's *Gift Quantity* allows, and when none of its gifts can be offered in this store.
+- **The button is there only when there is something to choose.** The server leaves it out when the shopper has as many gifts as the rule's *Gift Quantity* allows (with BOGO, that many for each qualifying product), and when none of its gifts can be offered in this store.
 - **Asks for the gifts when the shopper opens it** (`openDialog()` -> `loadGifts()`, a POST to `bluefairy_freegift/cart/giftpopup`), and not before. It keeps them until the cart changes or the store refuses a gift; then it asks again at the next opening.
 - **Never opens by itself.** The dialog is not on the page until the shopper opens it.
+- **Says how many gifts are left, with BOGO.** Under the heading: "You can choose 3 more free gifts." A screen reader reads it with the name of the dialog. The number comes from the server. A theme's own copy of an older template works without this line.
 - **Shows each gift's** image, name (its SKU when it has no name) and description. Long names wrap.
 - **Configurable gifts**: one select per option. A value that cannot be bought with the choices before it is marked "(not available)" and cannot be chosen.
 - **Adds by POST** (`addGift()`, to `bluefairy_freegift/cart/giftadd`) with the gift's SKU and chosen options, and the form key the view model renders into the component.

@@ -2,6 +2,13 @@
 
 ## 1.3.2 — 2026-12-30
 
+### Added
+
+- **The popup of a BOGO rule says how many gifts can still be chosen,** for example "You can choose 3 more free gifts." In version
+  1.2.6 of the core module, *Gift Quantity* is the number of free gifts for each product bought, and the shopper chooses any mix.
+  An *Auto-Add Gift* rule with BOGO can have the popup too, when it leaves a choice. A theme's own copy of the popup template
+  works as before, without this line.
+
 ### Fixed
 
 - **The gift button shows as soon as the cart earns a gift.** Hyvä updates the cart without
