@@ -237,7 +237,7 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
     }
 
     /**
-     * The file has an array with each of these keys, however its lines are broken.
+     * The file writes each of these keys into an array, in the list of the array or one at a time.
      *
      * @param string[] $keys
      */
@@ -245,7 +245,11 @@ class TheTemplatesMatchTheCoreContractAndTheirOwnDocsTest extends TestCase
     {
         $code = (string) file_get_contents($file);
         foreach ($keys as $key) {
-            self::assertStringContainsString("'" . $key . "' =>", $code, basename($file) . ' sends ' . $key);
+            self::assertMatchesRegularExpression(
+                "/'" . $key . "'(?: =>|\\] = )/",
+                $code,
+                basename($file) . ' sends ' . $key
+            );
         }
     }
 
